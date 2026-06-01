@@ -1,0 +1,4083 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HémoSafe — Chaîne Transfusionnelle</title>
+<link rel="icon" type="image/png" href="B.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif:wght@400;500;600&family=Source+Sans+3:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --crimson: #b43a43;
+  --crimson-light: #e2636d;
+  --crimson-pale: #ffe7e9;
+  --rose: #f07d86;
+  --gold: #bd9550;
+  --gold-dim: #d7bd84;
+  --bg: #fff8f6;
+  --bg2: #fff1ef;
+  --bg3: #f8e5e2;
+  --surface: #ffffff;
+  --surface2: #fff4f1;
+  --border: rgba(118,46,52,0.13);
+  --border-accent: rgba(180,58,67,0.28);
+  --text: #332427;
+  --text-dim: #6f5b5f;
+  --text-muted: #a88f94;
+  --clinical-green: #2f9462;
+  --clinical-violet: #7757b8;
+  --serif: 'Noto Serif', Georgia, serif;
+  --sans: 'Source Sans 3', Arial, sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: var(--sans);
+  background: linear-gradient(145deg, #fffdfb 0%, var(--bg) 42%, #fff0f2 100%);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── NOISE TEXTURE OVERLAY ── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+  opacity: 0.16;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── AMBIENT GLOW ── */
+.ambient {
+  position: fixed;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+  filter: blur(120px);
+}
+.ambient-1 {
+  width: 600px; height: 600px;
+  background: radial-gradient(circle, rgba(240,125,134,0.22) 0%, transparent 70%);
+  top: -200px; right: -100px;
+}
+.ambient-2 {
+  width: 400px; height: 400px;
+  background: radial-gradient(circle, rgba(215,189,132,0.18) 0%, transparent 70%);
+  bottom: 200px; left: -100px;
+}
+
+/* ── NAV ── */
+nav {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 100;
+  padding: 20px 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: linear-gradient(to bottom, rgba(255,248,246,0.96), rgba(255,248,246,0.72), transparent);
+  backdrop-filter: blur(12px);
+}
+
+.nav-logo {
+  font-family: var(--serif);
+  font-size: 1.4rem;
+  font-weight: 600;
+  color: var(--text);
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.logo-dot {
+  width: 8px; height: 8px;
+  background: var(--crimson-light);
+  border-radius: 50%;
+  animation: pulse-dot 2s ease-in-out infinite;
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(0.7); }
+}
+
+.nav-breadcrumb {
+  font-size: 0.75rem;
+  color: var(--text-dim);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  transition: opacity 0.3s;
+}
+
+.nav-back {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  color: var(--text-dim);
+  cursor: pointer;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  transition: color 0.2s;
+  background: none;
+  border: none;
+  padding: 0;
+}
+.nav-back:hover { color: var(--gold); }
+.nav-back svg { transition: transform 0.2s; }
+.nav-back:hover svg { transform: translateX(-3px); }
+
+/* ── SCREENS ── */
+.screen { position: relative; z-index: 1; }
+.screen-hidden { display: none; }
+
+/* ── HOME HERO ── */
+.hero {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 120px 48px 80px;
+  position: relative;
+  overflow: hidden;
+}
+
+.hero-eyebrow {
+  font-size: 0.7rem;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 24px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  opacity: 0;
+  animation: fadeUp 0.8s ease forwards 0.2s;
+}
+.hero-eyebrow::before {
+  content: '';
+  display: block;
+  width: 32px;
+  height: 1px;
+  background: var(--gold-dim);
+}
+
+.hero-title {
+  font-family: var(--serif);
+  font-size: clamp(3rem, 7vw, 6rem);
+  font-weight: 300;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  max-width: 800px;
+  margin-bottom: 12px;
+  opacity: 0;
+  animation: fadeUp 1s ease forwards 0.37s;
+  padding-right: 0.15em;
+}
+
+.hero-title em {
+  font-style: italic;
+  background: linear-gradient(135deg, var(--crimson-light), var(--rose), var(--gold));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  position: relative;
+  left: -9px;            /* Shifts the word slightly to the left */
+  padding-right: 12px;
+}
+
+.hero-subtitle {
+  font-size: 0.95rem;
+  color: var(--text-dim);
+  max-width: 560px;
+  line-height: 1.8;
+  margin-bottom: 28px;
+  font-weight: 300;
+  opacity: 0;
+  animation: fadeUp 0.9s ease forwards 0.5s;
+}
+
+.hero-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 64px;
+  opacity: 0;
+  animation: fadeUp 0.9s ease forwards 0.55s;
+}
+
+.hero-cta {
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 14px 22px;
+  border-radius: 2px;
+  cursor: pointer;
+  transition: all 0.25s;
+  border: 1px solid var(--border-accent);
+  background: rgba(226,99,109,0.15);
+  color: var(--crimson);
+}
+
+.hero-cta:hover {
+  background: rgba(226,99,109,0.24);
+  border-color: var(--crimson-light);
+  color: var(--crimson);
+}
+
+.hero-cta.secondary {
+  background: transparent;
+  border-color: var(--border);
+  color: var(--text-dim);
+}
+
+.hero-cta.secondary:hover {
+  border-color: var(--gold-dim);
+  color: var(--gold);
+}
+
+
+.hero-blood-cell {
+  position: absolute;
+  top: 12%;
+  right: 6%;
+  width: min(28vw, 260px);
+  opacity: 0.32;
+  pointer-events: none;
+  filter: blur(0.2px) drop-shadow(0 18px 32px rgba(180,58,67,0.18));
+  animation: heroRbcFloat 7s ease-in-out infinite;
+  z-index: 0;
+}
+.hero-blood-cell svg { width: 100%; height: auto; }
+
+.hero-blood-field {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.hero-blood-field .blood-cell {
+  position: absolute;
+  display: block;
+  width: var(--size);
+  aspect-ratio: 1.55 / 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse at 50% 52%, rgba(141,28,36,0.24) 0 22%, transparent 23%),
+    radial-gradient(ellipse at 40% 34%, rgba(255,150,160,0.90) 0 18%, transparent 34%),
+    radial-gradient(ellipse at 50% 50%, rgba(232,87,95,0.88) 0 48%, rgba(192,38,46,0.72) 72%, rgba(174,42,50,0.20) 100%);
+  box-shadow: 0 16px 34px rgba(180,58,67,0.16);
+  opacity: var(--alpha);
+  transform: rotate(var(--rotate));
+  animation: heroRbcDrift var(--speed) ease-in-out infinite;
+}
+
+.hero-blood-field .blood-cell:nth-child(1) { --size: 120px; --alpha: 0.28; --rotate: -18deg; --speed: 10s; top: 18%; right: 28%; }
+.hero-blood-field .blood-cell:nth-child(2) { --size: 88px; --alpha: 0.22; --rotate: 22deg; --speed: 12s; top: 10%; right: 48%; animation-delay: -2s; }
+.hero-blood-field .blood-cell:nth-child(3) { --size: 72px; --alpha: 0.18; --rotate: -35deg; --speed: 11s; top: 30%; right: 16%; animation-delay: -4s; }
+.hero-blood-field .blood-cell:nth-child(4) { --size: 104px; --alpha: 0.20; --rotate: 12deg; --speed: 13s; bottom: 26%; right: 10%; animation-delay: -1s; }
+.hero-blood-field .blood-cell:nth-child(5) { --size: 64px; --alpha: 0.17; --rotate: 38deg; --speed: 9s; bottom: 17%; right: 36%; animation-delay: -5s; }
+.hero-blood-field .blood-cell:nth-child(6) { --size: 92px; --alpha: 0.16; --rotate: -8deg; --speed: 14s; top: 20%; left: 5%; animation-delay: -3s; }
+.hero-blood-field .blood-cell:nth-child(7) { --size: 58px; --alpha: 0.13; --rotate: 18deg; --speed: 10s; top: 54%; left: 13%; animation-delay: -6s; }
+.hero-blood-field .blood-cell:nth-child(8) { --size: 78px; --alpha: 0.15; --rotate: -26deg; --speed: 12s; bottom: 9%; left: 28%; animation-delay: -2.5s; }
+
+.hero > :not(.hero-blood-field):not(.hero-blood-cell) {
+  position: relative;
+  z-index: 1;
+}
+
+@keyframes heroRbcFloat {
+  0%   { transform: translate3d(0, 0, 0)      rotate(-8deg); }
+  35%  { transform: translate3d(-14px, -22px, 0) rotate(7deg); }
+  70%  { transform: translate3d(8px, -10px, 0)  rotate(-4deg); }
+  100% { transform: translate3d(0, 0, 0)      rotate(-8deg); }
+}
+@keyframes heroRbcDrift {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 14px -18px; }
+}
+
+/* ── CAS CLINIQUE ── */
+/* ── CAS CLINIQUE v2 ── */
+.cc-wrap { position: relative; }
+
+/* Progress bar */
+.cc-progress-bar {
+  display: flex; gap: 6px; margin-bottom: 28px;
+}
+.cc-prog-step {
+  flex: 1; height: 3px; border-radius: 2px;
+  background: var(--surface2);
+  transition: background 0.4s ease;
+}
+.cc-prog-step.done   { background: var(--clinical-green); }
+.cc-prog-step.active { background: var(--gold); }
+
+/* Header meta */
+.cc-meta {
+  display: flex; align-items: center; gap: 14px; margin-bottom: 20px;
+}
+.cc-case-num {
+  font-family: var(--serif); font-size: 3rem; font-weight: 300;
+  color: rgba(180,58,67,0.32); line-height: 1;
+}
+.cc-meta-right {}
+.cc-difficulty {
+  font-size: 0.58rem; letter-spacing: 0.18em; text-transform: uppercase;
+  padding: 3px 9px; border-radius: 2px; margin-bottom: 6px; display: inline-block;
+}
+.cc-difficulty.easy   { color: var(--clinical-green); border: 1px solid rgba(47,148,98,0.3); background: rgba(47,148,98,0.08); }
+.cc-difficulty.medium { color: var(--gold); border: 1px solid rgba(180,145,90,0.3); background: rgba(180,145,90,0.08); }
+.cc-difficulty.hard   { color: var(--rose); border: 1px solid rgba(226,99,109,0.3); background: rgba(226,99,109,0.1); }
+.cc-difficulty.expert { color: var(--clinical-violet); border: 1px solid rgba(119,87,184,0.3); background: rgba(119,87,184,0.08); }
+.cc-case-title {
+  font-family: var(--serif); font-size: 1.2rem; font-weight: 400; color: var(--text);
+}
+
+/* Step indicator inside card */
+.cc-step-label {
+  font-size: 0.6rem; letter-spacing: 0.2em; text-transform: uppercase;
+  color: var(--text-muted); margin-bottom: 10px;
+}
+
+/* File / dossier card */
+.cc-dossier {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 3px; padding: 22px 24px; margin-bottom: 20px;
+}
+.cc-dossier-title {
+  font-size: 0.62rem; letter-spacing: 0.18em; text-transform: uppercase;
+  color: var(--gold); margin-bottom: 14px;
+  display: flex; align-items: center; gap: 10px;
+}
+.cc-dossier-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+.cc-dossier-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 2px;
+}
+.cc-dossier-row {
+  padding: 10px 12px; background: var(--bg2);
+  font-size: 0.82rem; color: var(--text-dim);
+}
+.cc-dossier-row:first-child { border-radius: 2px 0 0 0; }
+.cc-dossier-row strong { color: var(--text); display: block; font-size: 0.7rem;
+  letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 3px; color: var(--text-muted); font-weight: 400; }
+.cc-dossier-row span { color: var(--text); font-size: 0.88rem; }
+.cc-dossier-row.alert span { color: var(--rose); }
+.cc-dossier-row.warn  span { color: var(--gold); }
+.cc-dossier-row.ok    span { color: var(--clinical-green); }
+
+/* Scenario text */
+.cc-scenario {
+  font-size: 0.88rem; line-height: 1.85; color: var(--text-dim);
+  padding: 18px 20px; border-left: 2px solid var(--gold-dim);
+  background: rgba(215,189,132,0.12); border-radius: 0 3px 3px 0;
+  margin-bottom: 24px;
+}
+.cc-scenario strong { color: var(--text); }
+
+/* Step question */
+.cc-step-question {
+  font-family: var(--serif); font-size: 1.15rem; font-weight: 400;
+  color: var(--text); line-height: 1.45; margin-bottom: 18px;
+}
+
+/* Answer options */
+.cc-options { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; }
+.cc-option {
+  padding: 14px 18px; background: var(--bg2);
+  border: 1px solid var(--border); border-radius: 2px;
+  cursor: pointer; font-size: 0.85rem; color: var(--text-dim);
+  transition: all 0.2s; text-align: left; line-height: 1.5;
+}
+.cc-option:hover:not(:disabled) {
+  border-color: rgba(180,58,67,0.3); color: var(--text);
+  background: rgba(180,58,67,0.05);
+}
+.cc-option.correct  { border-color: rgba(47,148,98,0.5); color: var(--clinical-green); background: rgba(47,148,98,0.08); cursor: default; }
+.cc-option.wrong    { border-color: rgba(226,99,109,0.5); color: var(--rose); background: rgba(226,99,109,0.08); cursor: default; }
+.cc-option.revealed { opacity: 0.45; cursor: default; }
+.cc-option:disabled { pointer-events: none; }
+
+/* Feedback block */
+.cc-feedback {
+  display: none; padding: 18px 20px; border-radius: 3px;
+  font-size: 0.84rem; line-height: 1.8; margin-bottom: 16px;
+}
+.cc-feedback.show { display: block; animation: fadeUp 0.4s ease; }
+.cc-feedback.good { background: rgba(47,148,98,0.09); border: 1px solid rgba(47,148,98,0.22); color: var(--clinical-green); }
+.cc-feedback.bad  { background: rgba(180,58,67,0.1);   border: 1px solid rgba(226,99,109,0.25);  color: var(--crimson); }
+.cc-feedback strong { color: var(--text); }
+
+/* Consequence visual */
+.cc-consequence {
+  display: none; margin-bottom: 16px;
+  padding: 16px 20px; background: var(--surface);
+  border: 1px solid var(--border); border-radius: 3px;
+}
+.cc-consequence.show { display: block; animation: fadeUp 0.5s ease 0.2s both; }
+.cc-consequence-label {
+  font-size: 0.6rem; letter-spacing: 0.18em; text-transform: uppercase;
+  color: var(--text-muted); margin-bottom: 12px;
+}
+.cc-cell-anim {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+}
+.cc-cell { font-size: 1.6rem; display: inline-block; }
+.cc-cell.lysis { animation: cellLysis 1.2s ease-in-out infinite; }
+.cc-cell.safe  { animation: cellPulse 2s ease-in-out infinite; }
+@keyframes cellLysis {
+  0%   { transform: scale(1);    opacity: 1;   filter: hue-rotate(0deg); }
+  50%  { transform: scale(1.25); opacity: 0.6; filter: hue-rotate(30deg) brightness(1.4); }
+  100% { transform: scale(0.5);  opacity: 0.1; filter: hue-rotate(60deg); }
+}
+@keyframes cellPulse {
+  0%,100% { transform: scale(1);    opacity: 1; }
+  50%     { transform: scale(1.08); opacity: 0.85; }
+}
+.cc-arrow { color: var(--text-muted); font-size: 1rem; }
+.cc-antibody { font-size: 1rem; color: var(--rose); font-weight: 600; }
+.cc-consequence-desc {
+  font-size: 0.78rem; color: var(--text-dim); line-height: 1.6; margin-top: 10px;
+}
+
+/* Next / Restart buttons */
+.cc-next {
+  display: none; padding: 11px 24px;
+  background: var(--crimson); border: none; color: var(--text);
+  font-size: 0.78rem; letter-spacing: 0.1em; text-transform: uppercase;
+  cursor: pointer; border-radius: 2px; transition: background 0.2s;
+}
+.cc-next:hover { background: var(--crimson-light); }
+.cc-next.show { display: inline-block; }
+
+/* Score screen */
+.cc-score-screen {
+  text-align: center; padding: 48px 24px;
+  animation: fadeUp 0.6s ease;
+}
+.cc-score-ring {
+  width: 120px; height: 120px; border-radius: 50%;
+  border: 3px solid var(--crimson); margin: 0 auto 20px;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(180,58,67,0.08);
+}
+.cc-score-num  { font-family: var(--serif); font-size: 3rem; font-weight: 300; color: var(--gold); line-height: 1; }
+.cc-score-denom{ font-family: var(--serif); font-size: 1.2rem; color: var(--text-muted); }
+.cc-score-title{ font-family: var(--serif); font-size: 1.6rem; font-weight: 300; margin-bottom: 8px; }
+.cc-score-msg  { font-size: 0.85rem; color: var(--text-dim); line-height: 1.8; max-width: 440px; margin: 0 auto 28px; }
+.cc-score-stars{ font-size: 1.4rem; margin-bottom: 16px; letter-spacing: 4px; }
+.cc-score-breakdown {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 8px; margin-bottom: 28px; text-align: left;
+}
+.cc-score-item {
+  padding: 12px 14px; background: var(--surface);
+  border: 1px solid var(--border); border-radius: 2px;
+  font-size: 0.78rem; color: var(--text-dim);
+}
+.cc-score-item.correct-item { border-color: rgba(78,170,120,0.3); }
+.cc-score-item.wrong-item   { border-color: rgba(226,99,109,0.25); }
+.cc-score-item-icon { float: right; }
+.cc-restart {
+  padding: 11px 28px; background: var(--surface);
+  border: 1px solid var(--border); color: var(--text-dim);
+  font-size: 0.78rem; letter-spacing: 0.1em; text-transform: uppercase;
+  cursor: pointer; border-radius: 2px; transition: all 0.2s;
+}
+.cc-restart:hover { color: var(--text); border-color: var(--gold-dim); }
+.cc-restart.generating {
+  color: var(--crimson);
+  border-color: var(--border-accent);
+  background: var(--crimson-pale);
+}
+.cc-ai-status {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  line-height: 1.6;
+  min-height: 1.2em;
+  margin-top: 12px;
+}
+.cc-ai-status.error { color: var(--crimson); }
+.cc-ai-dots {
+  display: inline-flex;
+  gap: 4px;
+  margin-left: 8px;
+  vertical-align: middle;
+}
+.cc-ai-dots span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--gold);
+  animation: typing-dot 1.05s ease-in-out infinite;
+}
+.cc-ai-dots span:nth-child(2) { animation-delay: 0.16s; }
+.cc-ai-dots span:nth-child(3) { animation-delay: 0.32s; }
+
+/* ── DIVIDER ── */
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 48px;
+  opacity: 0;
+  animation: fadeUp 0.9s ease forwards 0.6s;
+}
+.divider-line { flex: 1; height: 1px; background: var(--border); }
+.divider-text { font-size: 0.68rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--text-muted); }
+
+/* ── GRID ── */
+.modules-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  overflow: hidden;
+  opacity: 0;
+  animation: fadeIn 1s ease forwards 0.7s;
+}
+
+.module-card {
+  background: var(--surface);
+  padding: 32px 28px;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: background 0.3s;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.module-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(180,58,67,0.08) 0%, transparent 60%);
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+
+.module-card:hover { background: var(--surface2); }
+.module-card:hover::before { opacity: 1; }
+
+.module-card.featured {
+  background: linear-gradient(135deg, rgba(180,58,67,0.12) 0%, var(--surface) 60%);
+  border-left: 2px solid var(--crimson);
+}
+
+.card-number {
+  font-family: var(--serif);
+  font-size: 2.5rem;
+  font-weight: 300;
+  color: var(--text-muted);
+  line-height: 1;
+  transition: color 0.3s;
+}
+.module-card:hover .card-number { color: var(--crimson-light); }
+
+.card-icon {
+  font-size: 1.3rem;
+  filter: grayscale(0.3);
+  transition: transform 0.3s;
+}
+.module-card:hover .card-icon { transform: scale(1.1); }
+
+.card-title {
+  font-family: var(--serif);
+  font-size: 1.2rem;
+  font-weight: 400;
+  line-height: 1.3;
+  color: var(--text);
+}
+
+.card-teaser {
+  font-size: 0.78rem;
+  color: var(--text-dim);
+  line-height: 1.6;
+  font-weight: 300;
+}
+
+.card-arrow {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  transition: color 0.3s, gap 0.3s;
+}
+.module-card:hover .card-arrow { color: var(--gold); gap: 10px; }
+
+.card-badge {
+  position: absolute;
+  top: 16px; right: 16px;
+  font-size: 0.6rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--rose);
+  border: 1px solid rgba(226,99,109,0.3);
+  padding: 3px 8px;
+  border-radius: 2px;
+}
+
+/* ── SECTION SCREEN ── */
+.section-screen {
+  min-height: 100vh;
+  padding: 120px 48px 80px;
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.section-screen.has-hemo-sim {
+  max-width: 1040px;
+}
+
+.section-meta {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 20px;
+  opacity: 0;
+  animation: fadeUp 0.7s ease forwards 0.1s;
+}
+
+.section-num {
+  font-family: var(--serif);
+  font-size: 4rem;
+  font-weight: 300;
+  color: var(--border-accent);
+  line-height: 1;
+}
+
+.section-badge {
+  font-size: 0.65rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--gold);
+  border: 1px solid var(--gold-dim);
+  padding: 4px 10px;
+  border-radius: 2px;
+}
+
+.section-title {
+  font-family: var(--serif);
+  font-size: clamp(2rem, 4vw, 3.2rem);
+  font-weight: 300;
+  line-height: 1.15;
+  margin-bottom: 12px;
+  opacity: 0;
+  animation: fadeUp 0.7s ease forwards 0.2s;
+}
+
+.section-objective {
+  font-size: 0.9rem;
+  color: var(--text-dim);
+  line-height: 1.8;
+  padding: 20px 24px;
+  border-left: 2px solid var(--crimson);
+  background: rgba(180,58,67,0.06);
+  border-radius: 0 4px 4px 0;
+  margin-bottom: 48px;
+  opacity: 0;
+  animation: fadeUp 0.7s ease forwards 0.3s;
+}
+
+.section-objective strong {
+  color: var(--text);
+  font-weight: 500;
+}
+
+/* ── CONTENT BLOCKS ── */
+.content-block {
+  margin-bottom: 36px;
+  opacity: 0;
+  transform: translateY(16px);
+  animation: fadeUp 0.6s ease forwards;
+}
+
+.block-label {
+  font-size: 0.65rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.block-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+.steps-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.step-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 16px 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  transition: background 0.2s, border-color 0.2s;
+  cursor: default;
+}
+
+.step-item:hover {
+  background: var(--surface2);
+  border-color: rgba(180,58,67,0.2);
+}
+
+.step-bullet {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--crimson-light);
+  margin-top: 6px;
+  flex-shrink: 0;
+}
+
+.step-text {
+  font-size: 0.88rem;
+  line-height: 1.7;
+  color: var(--text-dim);
+}
+
+.step-text strong { color: var(--text); font-weight: 500; }
+
+/* ── SUB-SECTION (for immuno) ── */
+.sub-section {
+  margin-bottom: 4px;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.sub-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 24px;
+  background: var(--surface);
+  cursor: pointer;
+  transition: background 0.2s;
+  user-select: none;
+}
+.sub-header:hover { background: var(--surface2); }
+
+.sub-header-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.sub-label {
+  font-size: 0.6rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--gold-dim);
+  width: 20px;
+}
+
+.sub-title {
+  font-size: 0.9rem;
+  font-weight: 400;
+  color: var(--text);
+}
+
+.sub-chevron {
+  transition: transform 0.3s;
+  color: var(--text-muted);
+}
+.sub-header.open .sub-chevron { transform: rotate(90deg); }
+
+.sub-body {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.4s ease, padding 0.3s;
+  background: var(--bg2);
+  padding: 0 24px;
+}
+.sub-body.open {
+  max-height: 400px;
+  padding: 20px 24px;
+}
+
+.sub-body p {
+  font-size: 0.84rem;
+  color: var(--text-dim);
+  line-height: 1.8;
+}
+
+.sub-body .highlight {
+  margin-top: 12px;
+  padding: 12px 16px;
+  background: rgba(180,58,67,0.1);
+  border-left: 2px solid var(--crimson-light);
+  font-size: 0.82rem;
+  color: var(--rose);
+  border-radius: 0 2px 2px 0;
+  line-height: 1.7;
+}
+
+/* ── TAGS ── */
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.tag {
+  font-size: 0.72rem;
+  padding: 4px 10px;
+  border-radius: 2px;
+  background: rgba(255,244,241,0.8);
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  letter-spacing: 0.03em;
+}
+
+.tag.red { background: rgba(180,58,67,0.1); border-color: rgba(180,58,67,0.25); color: var(--rose); }
+.tag.gold { background: rgba(215,189,132,0.16); border-color: rgba(215,189,132,0.32); color: var(--gold); }
+
+/* ── TEMPS TABLE ── */
+.temps-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+}
+
+.temps-table td {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-dim);
+}
+
+.temps-table tr:last-child td { border-bottom: none; }
+.temps-table td:first-child { color: var(--text); font-weight: 400; }
+.temps-table td:last-child { color: var(--gold); font-family: var(--serif); font-size: 1rem; }
+
+.temps-table tr:hover td { background: rgba(255,244,241,0.72); }
+
+/* ── FOOTER ── */
+.section-footer {
+  margin-top: 64px;
+  padding-top: 32px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.footer-nav {
+  display: flex;
+  gap: 12px;
+}
+
+.footer-btn {
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 10px 18px;
+  border-radius: 2px;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.footer-btn:hover { color: var(--text); border-color: rgba(180,58,67,0.4); background: var(--surface2); }
+.footer-btn:disabled { opacity: 0.3; pointer-events: none; }
+
+.section-progress {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  letter-spacing: 0.1em;
+}
+
+.progress-dots {
+  display: flex;
+  gap: 5px;
+  margin-top: 6px;
+}
+
+.prog-dot {
+  width: 4px; height: 4px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  transition: background 0.3s, transform 0.3s;
+}
+.prog-dot.active { background: var(--crimson-light); transform: scale(1.5); }
+
+/* ── ANIMATIONS ── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--text-muted); border-radius: 2px; }
+
+/* ── HÉMOLYSINE SIMULATOR ── */
+.hemo-sim {
+  background: linear-gradient(160deg, rgba(180,58,67,0.08) 0%, var(--surface) 45%, var(--bg2) 100%);
+  border: 1px solid var(--border-accent);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.hemo-sim-header { padding: 24px 28px 16px; border-bottom: 1px solid var(--border); }
+.hemo-sim-header h3 { font-family: var(--serif); font-size: 1.55rem; font-weight: 400; margin-bottom: 8px; }
+.hemo-sim-header p { font-size: 0.82rem; color: var(--text-dim); line-height: 1.7; max-width: 640px; }
+.hemo-sim-body { display: grid; grid-template-columns: 1fr 1.1fr; gap: 0; }
+.hemo-controls { padding: 24px 28px 28px; border-right: 1px solid var(--border); display: flex; flex-direction: column; gap: 22px; }
+.hemo-field label { display: block; font-size: 0.62rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 10px; }
+.hemo-group-btns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.hemo-group-btn { font-family: var(--serif); font-size: 1.35rem; padding: 12px 8px; background: var(--bg3); border: 1px solid var(--border); color: var(--text-dim); border-radius: 2px; cursor: pointer; transition: all 0.25s; }
+.hemo-group-btn:hover { border-color: rgba(180,58,67,0.35); color: var(--text); }
+.hemo-group-btn.active { background: rgba(180,58,67,0.18); border-color: var(--crimson-light); color: var(--rose); box-shadow: 0 0 20px rgba(180,58,67,0.15); }
+.hemo-slider-row { display: flex; align-items: center; gap: 14px; }
+.hemo-slider-row input[type="range"] { flex: 1; -webkit-appearance: none; height: 4px; background: var(--bg3); border-radius: 2px; outline: none; }
+.hemo-slider-row input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--crimson-light); border: 2px solid var(--bg); cursor: pointer; box-shadow: 0 0 8px rgba(226,99,109,0.4); }
+.hemo-titer-val { font-family: var(--serif); font-size: 1.1rem; min-width: 56px; text-align: right; color: var(--gold); }
+.hemo-titer-val.neg { color: var(--text-muted); }
+.hemo-recipient-row .hemo-group-btns { grid-template-columns: repeat(3, 1fr); }
+.hemo-verdict { padding: 16px 18px; border-radius: 2px; border: 1px solid var(--border); transition: all 0.4s ease; }
+.hemo-verdict.safe { background: rgba(46,125,80,0.1); border-color: rgba(76,175,120,0.35); }
+.hemo-verdict.warn { background: rgba(215,189,132,0.18); border-color: rgba(215,189,132,0.42); }
+.hemo-verdict.danger { background: rgba(180,58,67,0.16); border-color: rgba(226,99,109,0.55); animation: danger-pulse 2s ease-in-out infinite; }
+.hemo-verdict.na { background: rgba(255,244,241,0.76); border-color: var(--border); }
+@keyframes danger-pulse { 0%,100%{box-shadow:0 0 0 rgba(226,99,109,0)} 50%{box-shadow:0 0 24px rgba(226,99,109,0.2)} }
+.hemo-verdict-label { font-size: 0.58rem; letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 6px; opacity: 0.85; }
+.hemo-verdict-title { font-family: var(--serif); font-size: 1.65rem; font-weight: 400; line-height: 1.2; margin-bottom: 8px; }
+.hemo-verdict.safe .hemo-verdict-title { color: var(--clinical-green); }
+.hemo-verdict.warn .hemo-verdict-title { color: var(--gold); }
+.hemo-verdict.danger .hemo-verdict-title { color: var(--rose); }
+.hemo-verdict.na .hemo-verdict-title { color: var(--text-dim); }
+.hemo-verdict-detail { font-size: 0.78rem; color: var(--text-dim); line-height: 1.65; }
+.hemo-visual { padding: 20px 24px 24px; display: flex; flex-direction: column; min-height: 380px; }
+.hemo-visual-label { font-size: 0.62rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 12px; }
+.hemo-microscope { flex: 1; position: relative; background: radial-gradient(ellipse at 50% 40%, rgba(255,231,233,0.92) 0%, var(--bg) 70%); border: 1px solid var(--border); border-radius: 4px; overflow: hidden; min-height: 300px; }
+.hemo-microscope svg { width: 100%; height: 100%; display: block; }
+.hemo-legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 14px; font-size: 0.68rem; color: var(--text-muted); }
+.hemo-legend span { display: flex; align-items: center; gap: 6px; }
+.hemo-legend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.hemo-thesis { margin-top: 14px; padding: 12px 14px; font-size: 0.75rem; color: var(--gold-dim); border-top: 1px dashed var(--border); line-height: 1.6; font-style: italic; font-family: var(--serif); }
+.hemo-presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.hemo-preset-btn { font-size: 0.68rem; padding: 6px 10px; background: var(--bg3); border: 1px solid var(--border); color: var(--text-dim); border-radius: 2px; cursor: pointer; transition: all 0.2s; }
+.hemo-preset-btn:hover { border-color: var(--gold-dim); color: var(--gold); }
+@keyframes rbc-float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-4px)} }
+@keyframes rbc-lyse { 0%{transform:scale(1);opacity:1} 40%{transform:scale(1.15);opacity:0.9} 100%{transform:scale(0.3);opacity:0} }
+@keyframes hb-spill { 0%{opacity:0;r:0} 30%{opacity:0.7} 100%{opacity:0.15;r:28} }
+@keyframes antibody-drift { 0%,100%{transform:translate(0,0)} 50%{transform:translate(3px,-5px)} }
+.rbc-cell { animation: rbc-float 4s ease-in-out infinite; }
+.rbc-cell.lysing { animation: rbc-lyse 1.2s ease forwards; }
+.rbc-cell:nth-child(2) { animation-delay: 0.4s; }
+.rbc-cell:nth-child(3) { animation-delay: 0.8s; }
+.rbc-cell:nth-child(4) { animation-delay: 1.2s; }
+.rbc-cell:nth-child(5) { animation-delay: 0.2s; }
+.rbc-cell:nth-child(6) { animation-delay: 0.6s; }
+.ab-mol { animation: antibody-drift 3s ease-in-out infinite; }
+.ab-mol:nth-child(odd) { animation-delay: 0.5s; }
+.plasma-safe { fill: url(#plasmaGradSafe); transition: fill 0.6s; }
+.plasma-danger { fill: url(#plasmaGradDanger); }
+
+/* ── COMPATIBILITY MATRIX ── */
+.compat-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
+.compat-header { padding: 24px 28px 16px; border-bottom: 1px solid var(--border); }
+.compat-header h3 { font-family: var(--serif); font-size: 1.55rem; font-weight: 400; margin-bottom: 8px; }
+.compat-header p { font-size: 0.82rem; color: var(--text-dim); line-height: 1.7; max-width: 680px; }
+.compat-body { display: grid; grid-template-columns: auto 1fr; gap: 0; }
+.compat-grid-panel { padding: 24px 20px 28px 28px; border-right: 1px solid var(--border); }
+.compat-product-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 20px; }
+.compat-tab { font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; padding: 8px 14px; background: var(--bg3); border: 1px solid var(--border); color: var(--text-dim); border-radius: 2px; cursor: pointer; transition: all 0.2s; }
+.compat-tab:hover { border-color: var(--gold-dim); color: var(--gold); }
+.compat-tab.active { background: rgba(180,58,67,0.15); border-color: var(--crimson-light); color: var(--rose); }
+.compat-table-wrap { overflow-x: auto; }
+.compat-table { border-collapse: separate; border-spacing: 4px; margin: 0 auto; }
+.compat-table th.corner { width: 52px; }
+.compat-table th.recipient-label { color: var(--rose); padding-bottom: 4px; }
+.compat-risks { display: flex; flex-direction: column; gap: 8px; }
+.compat-detail-panel.hemo .compat-hemo-callout { display: block; }
+.compat-table th { font-size: 0.62rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--text-muted); font-weight: 400; padding: 8px 10px; text-align: center; }
+.compat-row-label { font-family: var(--serif); font-size: 1.2rem; color: var(--text-dim); text-align: right; padding-right: 12px; }
+.compat-cell { width: 64px; height: 64px; border: 1px solid var(--border); border-radius: 3px; background: var(--bg3); cursor: pointer; transition: all 0.25s; font-family: var(--serif); font-size: 1.1rem; color: var(--text-muted); position: relative; }
+.compat-cell:hover { transform: scale(1.06); z-index: 2; border-color: rgba(180,58,67,0.24); }
+.compat-cell.selected { outline: 2px solid var(--gold); outline-offset: 2px; z-index: 3; }
+.compat-cell.ok { background: rgba(47,148,98,0.12); border-color: rgba(47,148,98,0.35); color: var(--clinical-green); }
+.compat-cell.bad { background: rgba(180,58,67,0.15); border-color: rgba(226,99,109,0.4); color: var(--rose); }
+.compat-cell.hemo { background: rgba(180,58,67,0.24); border-color: var(--crimson-light); color: var(--rose); box-shadow: 0 0 16px rgba(226,99,109,0.18); }
+.compat-cell.hemo::after { content: '★'; position: absolute; top: 4px; right: 6px; font-size: 0.55rem; color: var(--gold); }
+.compat-legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; font-size: 0.65rem; color: var(--text-muted); }
+.compat-legend span { display: flex; align-items: center; gap: 6px; }
+.compat-legend i { width: 14px; height: 14px; border-radius: 2px; display: inline-block; border: 1px solid var(--border); }
+.compat-legend i.ok { background: rgba(47,148,98,0.16); border-color: rgba(47,148,98,0.38); }
+.compat-legend i.bad { background: rgba(180,58,67,0.18); border-color: rgba(226,99,109,0.38); }
+.compat-legend i.hemo { background: rgba(180,58,67,0.28); border-color: var(--crimson-light); }
+.compat-detail-panel { padding: 24px 28px 28px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.compat-detail-badge { font-size: 0.58rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--text-muted); }
+.compat-detail-title { font-family: var(--serif); font-size: 1.75rem; font-weight: 400; line-height: 1.2; }
+.compat-detail-panel.ok .compat-detail-title { color: var(--clinical-green); }
+.compat-detail-panel.bad .compat-detail-title, .compat-detail-panel.hemo .compat-detail-title { color: var(--rose); }
+.compat-detail-product { font-size: 0.72rem; color: var(--gold); letter-spacing: 0.08em; text-transform: uppercase; }
+.compat-detail-body { font-size: 0.84rem; color: var(--text-dim); line-height: 1.75; }
+.compat-detail-body strong { color: var(--text); font-weight: 500; }
+.compat-hemo-callout { padding: 14px 16px; background: rgba(180,58,67,0.12); border-left: 3px solid var(--crimson-light); border-radius: 0 3px 3px 0; font-size: 0.8rem; color: var(--rose); line-height: 1.65; display: none; }
+.compat-detail-panel.show-hemo .compat-hemo-callout { display: block; }
+.compat-risk-item { font-size: 0.78rem; padding: 10px 12px; background: var(--bg2); border: 1px solid var(--border); border-radius: 2px; color: var(--text-dim); line-height: 1.55; margin-bottom: 8px; }
+.compat-risk-item.danger { border-color: rgba(226,99,109,0.35); background: rgba(180,58,67,0.08); color: var(--rose); }
+.compat-link-sim { font-size: 0.72rem; color: var(--gold-dim); cursor: pointer; margin-top: auto; padding-top: 12px; border-top: 1px dashed var(--border); transition: color 0.2s; }
+.compat-link-sim:hover { color: var(--gold); }
+
+@media (max-width: 900px) {
+  .compat-body { grid-template-columns: 1fr; }
+  .compat-grid-panel { border-right: none; border-bottom: 1px solid var(--border); }
+}
+@media (max-width: 820px) {
+  .hemo-sim-body { grid-template-columns: 1fr; }
+  .hemo-controls { border-right: none; border-bottom: 1px solid var(--border); }
+}
+
+/* ── GLOSSARY PANEL ── */
+.glossary-term {
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-decoration-color: var(--gold-dim);
+  text-underline-offset: 3px;
+  transition: color 0.2s, text-decoration-color 0.2s;
+}
+
+.glossary-term:hover,
+.glossary-term:focus-visible {
+  color: var(--gold);
+  text-decoration-color: var(--gold);
+  outline: none;
+}
+
+.glossary-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(51, 36, 39, 0.28);
+  backdrop-filter: blur(4px);
+  z-index: 200;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.35s ease, visibility 0.35s;
+}
+
+.glossary-backdrop.open {
+  opacity: 1;
+  visibility: visible;
+}
+
+.glossary-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: min(420px, 92vw);
+  height: 100vh;
+  background: linear-gradient(165deg, var(--surface2) 0%, var(--bg) 100%);
+  border-left: 1px solid var(--border-accent);
+  z-index: 201;
+  transform: translateX(100%);
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  display: flex;
+  flex-direction: column;
+  box-shadow: -24px 0 64px rgba(180,58,67,0.16);
+}
+
+.glossary-panel.open {
+  transform: translateX(0);
+}
+
+.glossary-panel-head {
+  padding: 28px 28px 20px;
+  border-bottom: 1px solid var(--border);
+  position: relative;
+}
+
+.glossary-panel-label {
+  font-size: 0.58rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--gold);
+  display: block;
+  margin-bottom: 10px;
+}
+
+.glossary-panel-title {
+  font-family: var(--serif);
+  font-size: 2rem;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--text);
+  padding-right: 36px;
+}
+
+.glossary-close {
+  position: absolute;
+  top: 24px;
+  right: 20px;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--border);
+  background: var(--bg3);
+  color: var(--text-dim);
+  border-radius: 2px;
+  cursor: pointer;
+  font-size: 1.2rem;
+  line-height: 1;
+  transition: all 0.2s;
+}
+
+.glossary-close:hover {
+  border-color: var(--gold-dim);
+  color: var(--gold);
+}
+
+.glossary-panel-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px 28px 32px;
+}
+
+.glossary-definition {
+  font-size: 0.9rem;
+  color: var(--text-dim);
+  line-height: 1.8;
+  margin-bottom: 24px;
+}
+
+.glossary-definition strong {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.glossary-related-label {
+  font-size: 0.62rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 10px;
+}
+
+.glossary-related-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.glossary-related-btn {
+  font-size: 0.72rem;
+  padding: 6px 12px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  border-radius: 2px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.glossary-related-btn:hover {
+  border-color: var(--crimson-light);
+  color: var(--rose);
+}
+
+.glossary-hint {
+  font-size: 0.68rem;
+  color: var(--text-muted);
+  letter-spacing: 0.04em;
+  margin-top: auto;
+  padding-top: 20px;
+  border-top: 1px dashed var(--border);
+}
+
+body.glossary-open {
+  overflow: hidden;
+}
+
+/* ── DR HÉMOSAFE CHAT ── */
+.hemo-chat-launcher {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 130;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  padding: 0;
+  background: linear-gradient(135deg, var(--crimson), var(--rose));
+  color: white;
+  border: 2px solid rgba(255,255,255,0.5);
+  box-shadow: 0 8px 32px rgba(180,58,67,0.35);
+  cursor: pointer;
+  font-size: 1.8rem;
+  transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  font-family: var(--sans);
+}
+.hemo-chat-launcher:hover {
+  transform: scale(1.12) translateY(-4px);
+  box-shadow: 0 16px 48px rgba(180,58,67,0.45);
+  border-color: rgba(255,255,255,0.7);
+}
+.hemo-chat-launcher:active {
+  transform: scale(0.98);
+}
+.hemo-chat-emoji {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  font-size: 2rem;
+  animation: float-pulse 2s ease-in-out infinite;
+}
+@keyframes float-pulse {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+.hemo-chat-launcher-text {
+  display: none;
+  position: absolute;
+  bottom: 100%;
+  right: 0;
+  white-space: nowrap;
+  background: rgba(0, 0, 0, 0.8);
+  color: white;
+  padding: 8px 12px;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+.hemo-chat-launcher:hover .hemo-chat-launcher-text {
+  display: block;
+  animation: tooltip-fade-in 0.2s;
+}
+@keyframes tooltip-fade-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.hemo-chat {
+  position: fixed;
+  right: 24px;
+  bottom: 110px;
+  width: min(420px, calc(100vw - 32px));
+  height: min(650px, calc(100vh - 168px));
+  z-index: 220;
+  background: linear-gradient(165deg, var(--surface) 0%, var(--surface2) 52%, var(--bg) 100%);
+  border: 1px solid var(--border-accent);
+  border-radius: 6px;
+  box-shadow: 0 26px 80px rgba(118,46,52,0.22);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(14px) scale(0.98);
+  transition: opacity 0.25s, visibility 0.25s, transform 0.25s;
+}
+.hemo-chat.open {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0) scale(1);
+}
+.hemo-chat-head {
+  padding: 18px 18px 14px;
+  border-bottom: 1px solid var(--border);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  align-items: start;
+}
+.hemo-chat-kicker {
+  font-size: 0.58rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 5px;
+}
+.hemo-chat-title {
+  font-family: var(--serif);
+  font-size: 1.35rem;
+  font-weight: 400;
+  color: var(--text);
+  line-height: 1.15;
+}
+.hemo-chat-subtitle {
+  font-size: 0.76rem;
+  color: var(--text-dim);
+  line-height: 1.45;
+  margin-top: 4px;
+}
+.hemo-chat-icon-btn {
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--border);
+  background: var(--bg3);
+  color: var(--text-dim);
+  border-radius: 3px;
+  cursor: pointer;
+  font-size: 1rem;
+  transition: all 0.2s;
+}
+.hemo-chat-icon-btn:hover {
+  color: var(--crimson);
+  border-color: var(--border-accent);
+}
+.hemo-chat-send {
+  border: 1px solid var(--border-accent);
+  background: var(--crimson);
+  color: white;
+  border-radius: 3px;
+  cursor: pointer;
+  padding: 9px 12px;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.hemo-chat-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.hemo-msg {
+  max-width: 88%;
+  padding: 12px 13px;
+  border-radius: 6px;
+  font-size: 0.84rem;
+  line-height: 1.62;
+  white-space: pre-wrap;
+}
+.hemo-msg.bot {
+  align-self: flex-start;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+}
+.hemo-msg.user {
+  align-self: flex-end;
+  background: var(--crimson-pale);
+  border: 1px solid var(--border-accent);
+  color: var(--text);
+}
+.hemo-msg.error {
+  border-color: rgba(180,58,67,0.36);
+  color: var(--crimson);
+}
+.hemo-msg.typing {
+  min-width: 72px;
+}
+.hemo-msg.typing .typing-dots {
+  display: inline-flex;
+  gap: 4px;
+  vertical-align: middle;
+}
+.hemo-msg.typing .typing-dots span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--gold);
+  opacity: 0.38;
+  animation: typing-dot 1.05s ease-in-out infinite;
+}
+.hemo-msg.typing .typing-dots span:nth-child(2) { animation-delay: 0.16s; }
+.hemo-msg.typing .typing-dots span:nth-child(3) { animation-delay: 0.32s; }
+@keyframes typing-dot {
+  0%, 80%, 100% { transform: translateY(0); opacity: 0.32; }
+  40% { transform: translateY(-4px); opacity: 1; }
+}
+.hemo-chat-examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.hemo-chat-chip {
+  border: 1px solid var(--border);
+  background: var(--bg2);
+  color: var(--text-dim);
+  border-radius: 3px;
+  padding: 7px 9px;
+  cursor: pointer;
+  font-size: 0.72rem;
+  line-height: 1.3;
+  text-align: left;
+}
+.hemo-chat-chip:hover {
+  border-color: var(--border-accent);
+  color: var(--crimson);
+}
+.hemo-chat-form {
+  padding: 14px;
+  border-top: 1px solid var(--border);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  background: rgba(255,248,246,0.86);
+}
+.hemo-chat-input {
+  min-height: 44px;
+  max-height: 112px;
+  resize: vertical;
+  border: 1px solid var(--border);
+  background: white;
+  color: var(--text);
+  border-radius: 3px;
+  padding: 10px 11px;
+  font: inherit;
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+.hemo-chat-input:focus,
+.hemo-chat-send:focus-visible {
+  outline: 2px solid rgba(189,149,80,0.25);
+  border-color: var(--gold-dim);
+}
+.hemo-chat-status {
+  grid-column: 1 / -1;
+  font-size: 0.68rem;
+  color: var(--text-muted);
+  min-height: 1em;
+}
+
+.module-pdf-export-btn {
+  padding: 8px 14px;
+  background: linear-gradient(135deg, var(--crimson), var(--rose));
+  color: white;
+  border: 1px solid var(--border-accent);
+  border-radius: 3px;
+  cursor: pointer;
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  box-shadow: 0 4px 12px rgba(180,58,67,0.18);
+  transition: all 0.2s;
+}
+.module-pdf-export-btn:hover {
+  background: linear-gradient(135deg, #9d2833, #d85d69);
+  box-shadow: 0 6px 18px rgba(180,58,67,0.28);
+  transform: translateY(-1px);
+}
+.module-pdf-export-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.module-check {
+  position: absolute;
+  bottom: 16px;
+  right: 16px;
+  font-size: 1rem;
+  color: var(--clinical-green);
+  opacity: 0.95;
+}
+@media print {
+  nav, .ambient, .hero-cta-row, .footer-nav, .module-pdf-export-btn,
+  .glossary-backdrop, .glossary-panel, .hemo-chat, .hemo-chat-launcher { display: none !important; }
+  body { background: white; color: black; }
+  .screen-hidden { display: block !important; }
+  .module-card { break-inside: avoid; }
+}
+
+/* ── RESPONSIVE ── */
+@media (max-width: 640px) {
+  .hero-blood-cell { width: 180px; right: -20px; top: 18%; }
+
+  nav { padding: 16px 20px; }
+  .hero { padding: 100px 20px 60px; }
+  .hero-title {
+    font-size: clamp(2.35rem, 11.5vw, 3.4rem);
+    max-width: 100%;
+  }
+  .hero-title em {
+    display: inline-block;
+    max-width: 100%;
+  }
+  .section-screen { padding: 100px 20px 60px; }
+  .modules-grid { grid-template-columns: 1fr; }
+  .hemo-chat {
+    right: 12px;
+    bottom: 100px;
+    height: min(620px, calc(100vh - 112px));
+  }
+  .hemo-chat-launcher {
+    right: 12px;
+    bottom: 16px;
+    width: 64px;
+    height: 64px;
+  }
+  .hemo-chat-emoji {
+    font-size: 1.6rem;
+  }
+}
+</style>
+</head>
+<body>
+
+<div class="ambient ambient-1"></div>
+<div class="ambient ambient-2"></div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo" onclick="showHome()">
+    <div class="logo-dot"></div>
+    HémoSafe
+  </div>
+  <div id="nav-right">
+    <span class="nav-breadcrumb">Chaîne Transfusionnelle</span>
+  </div>
+</nav>
+
+<!-- HOME SCREEN -->
+<div id="home-screen" class="screen">
+  <div class="hero">
+
+    <div class="hero-blood-field" aria-hidden="true">
+      <span class="blood-cell"></span>
+      <span class="blood-cell"></span>
+      <span class="blood-cell"></span>
+      <span class="blood-cell"></span>
+      <span class="blood-cell"></span>
+      <span class="blood-cell"></span>
+      <span class="blood-cell"></span>
+      <span class="blood-cell"></span>
+    </div>
+
+    <div class="hero-blood-cell" aria-hidden="true">
+      <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="heroRbcGrad" cx="50%" cy="42%" r="55%">
+            <stop offset="0%"   stop-color="rgba(255,176,180,0.95)"/>
+            <stop offset="40%"  stop-color="rgba(226,99,109,0.82)"/>
+            <stop offset="80%"  stop-color="rgba(180,58,67,0.34)"/>
+            <stop offset="100%" stop-color="rgba(180,58,67,0.12)"/>
+          </radialGradient>
+          <radialGradient id="heroRbcShine" cx="38%" cy="30%" r="45%">
+            <stop offset="0%"   stop-color="rgba(255,235,230,0.55)"/>
+            <stop offset="100%" stop-color="rgba(255,235,230,0)"/>
+          </radialGradient>
+          <radialGradient id="heroRbcCenter" cx="50%" cy="50%" r="50%">
+            <stop offset="0%"   stop-color="rgba(141,28,36,0.16)"/>
+            <stop offset="100%" stop-color="rgba(141,28,36,0)"/>
+          </radialGradient>
+        </defs>
+        <!-- main body -->
+        <ellipse cx="100" cy="100" rx="76" ry="54" fill="url(#heroRbcGrad)"/>
+        <!-- biconcave centre depression -->
+        <ellipse cx="100" cy="100" rx="38" ry="25" fill="url(#heroRbcCenter)"/>
+        <!-- rim highlight top-left -->
+        <ellipse cx="100" cy="100" rx="76" ry="54" fill="url(#heroRbcShine)"/>
+        <!-- outer rim stroke -->
+        <ellipse cx="100" cy="100" rx="76" ry="54" fill="none" stroke="rgba(226,99,109,0.28)" stroke-width="1.2"/>
+        <!-- inner rim stroke -->
+        <ellipse cx="100" cy="100" rx="60" ry="41" fill="none" stroke="rgba(180,58,67,0.14)" stroke-width="0.8"/>
+      </svg>
+    </div>
+
+    <div class="hero-eyebrow">Mémoire de Recherche · Hémolysines</div>
+    <h1 class="hero-title">La Chaîne<br><em>Transfusionnelle</em></h1>
+    <p class="hero-subtitle">
+      Du donneur au receveur — explorez chaque étape du processus transfusionnel, 
+      de la sélection du donneur à la distribution du produit sanguin.
+    </p>
+    <div class="hero-cta-row">
+      <button type="button" class="hero-cta" onclick="showSection(3)">Détecteur d'hémolysines — démo interactive</button>
+      <button type="button" class="hero-cta secondary" onclick="showSection(0)">Parcourir la chaîne</button>
+    </div>
+
+    <div class="divider">
+      <div class="divider-line"></div>
+      <span class="divider-text">10 Modules</span>
+      <div class="divider-line"></div>
+    </div>
+
+    <div class="modules-grid" id="modules-grid"></div>
+  </div>
+</div>
+
+<!-- SECTION SCREEN -->
+<div id="section-screen" class="screen screen-hidden">
+  <div class="section-screen" id="section-content"></div>
+</div>
+
+<button type="button" class="hemo-chat-launcher" id="hemo-chat-launcher" aria-controls="hemo-chat" aria-expanded="false" aria-label="Ouvrir le chat avec Dr. HémoSafe">
+  <span class="hemo-chat-emoji">👨‍⚕️</span>
+  <span class="hemo-chat-launcher-text">Dr. HémoSafe</span>
+</button>
+<aside class="hemo-chat" id="hemo-chat" aria-hidden="true" aria-labelledby="hemo-chat-title">
+  <div class="hemo-chat-head">
+    <div>
+      <div class="hemo-chat-kicker">Assistant du mémoire</div>
+      <h2 class="hemo-chat-title" id="hemo-chat-title">Dr. HémoSafe</h2>
+      <p class="hemo-chat-subtitle">Biologiste transfusionnel senior, spécialisé dans les hémolysines et la chaîne transfusionnelle.</p>
+    </div>
+    <button type="button" class="hemo-chat-icon-btn" id="hemo-chat-close" aria-label="Fermer le chat">×</button>
+  </div>
+  <div class="hemo-chat-messages" id="hemo-chat-messages" aria-live="polite"></div>
+  <form class="hemo-chat-form" id="hemo-chat-form">
+    <textarea class="hemo-chat-input" id="hemo-chat-input" rows="2" placeholder="Posez une question sur les hémolysines, ABO/Rh, qualification du don..."></textarea>
+    <button type="submit" class="hemo-chat-send" id="hemo-chat-send">Envoyer</button>
+    <div class="hemo-chat-status" id="hemo-chat-status"></div>
+  </form>
+</aside>
+
+<div class="glossary-backdrop" id="glossary-backdrop" aria-hidden="true"></div>
+<aside class="glossary-panel" id="glossary-panel" aria-hidden="true" aria-labelledby="glossary-term-title">
+  <div class="glossary-panel-head">
+    <span class="glossary-panel-label">Glossaire · HémoSafe</span>
+    <h2 class="glossary-panel-title" id="glossary-term-title">—</h2>
+    <button type="button" class="glossary-close" id="glossary-close" aria-label="Fermer le glossaire">×</button>
+  </div>
+  <div class="glossary-panel-body">
+    <p class="glossary-definition" id="glossary-term-body"></p>
+    <div id="glossary-related-wrap" style="display:none">
+      <div class="glossary-related-label">Voir aussi</div>
+      <div class="glossary-related-list" id="glossary-related-list"></div>
+    </div>
+    <p class="glossary-hint">Les termes soulignés en pointillés dans l'application ouvrent cette fiche.</p>
+  </div>
+</aside>
+
+
+
+<script>
+const modules = [
+  {
+    num: 1,
+    icon: '🩺',
+    title: 'Accueil et sélection du donneur',
+    teaser: 'Vérification médicale, questionnaire et critères d\'admissibilité.',
+    badge: null,
+    objective: 'Assurer la sécurité du donneur et du receveur avant tout prélèvement.',
+    content: [
+      {
+        type: 'steps',
+        label: 'Étapes du processus',
+        items: [
+          { text: '<strong>Enregistrement du donneur</strong> — identification et création du dossier transfusionnel.' },
+          { text: '<strong>Questionnaire médical</strong> — recueil des antécédents, traitements et comportements à risque.' },
+          { text: '<strong>Entretien médical confidentiel</strong> — évaluation par un médecin ou infirmier qualifié.' },
+        ]
+      },
+      {
+        type: 'steps',
+        label: 'Paramètres vérifiés',
+        items: [
+          { text: '<strong>Âge</strong> — entre 18 et 70 ans selon les pays.' },
+          { text: '<strong>Poids</strong> — minimum 50 kg pour un don de sang total.' },
+          { text: '<strong>Tension artérielle</strong> — dans les normes physiologiques acceptables.' },
+          { text: '<strong>Taux d\'hémoglobine</strong> — ≥ 12,5 g/dL (femmes) et ≥ 13,5 g/dL (hommes).' },
+        ]
+      },
+      {
+        type: 'steps',
+        label: 'Contre-indications recherchées',
+        items: [
+          { text: '<strong>Infections actives</strong> — toute infection bactérienne ou virale en cours.' },
+          { text: '<strong>Maladies chroniques</strong> — pathologies cardiovasculaires, hématologiques sévères.' },
+          { text: '<strong>Prise de médicaments</strong> — anticoagulants, antibiotiques récents, immunosuppresseurs.' },
+          { text: '<strong>Comportements à risque</strong> — évaluation confidentielle selon les protocoles nationaux.' },
+        ]
+      }
+    ]
+  },
+  {
+    num: 2,
+    icon: '💉',
+    title: 'Prélèvement sanguin',
+    teaser: 'Collecte dans des conditions stériles, étiquetage et tubes d\'analyse.',
+    badge: null,
+    objective: 'Recueillir le sang dans des conditions stériles garantissant l\'intégrité du don.',
+    content: [
+      {
+        type: 'steps',
+        label: 'Procédure',
+        items: [
+          { text: '<strong>Désinfection du site de ponction</strong> — antisepsie cutanée rigoureuse avec une solution iodée.' },
+          { text: '<strong>Ponction veineuse</strong> — généralement au pli du coude (veine cubitale médiane).' },
+          { text: '<strong>Collecte dans une poche stérile</strong> — contenant un anticoagulant (CPDA-1 ou citrate).' },
+          { text: '<strong>Étiquetage et identification</strong> — code-barres unique associant le don au donneur.' },
+          { text: '<strong>Prélèvement des tubes satellites</strong> — pour les analyses biologiques et sérologiques.' },
+        ]
+      },
+      {
+        type: 'tags',
+        label: 'Volumes collectés',
+        items: ['Sang total : 450 ml ± 10%', 'Durée : 8 à 10 min', 'Anticoagulant inclus', 'Tubes : 6 à 8 unités']
+      }
+    ]
+  },
+  {
+    num: 3,
+    icon: '🔬',
+    title: 'Analyses sérologiques',
+    teaser: 'Dépistage VIH, hépatites, syphilis et autres agents infectieux.',
+    badge: null,
+    objective: 'Dépister toute infection transmissible par transfusion pour protéger le receveur.',
+    content: [
+      {
+        type: 'steps',
+        label: 'Tests systématiques',
+        items: [
+          { text: '<strong>VIH (HIV-1 et HIV-2)</strong> — sérologie + PCR dans certains pays.' },
+          { text: '<strong>Hépatite B (HBV)</strong> — AgHBs, anti-HBc totaux.' },
+          { text: '<strong>Hépatite C (HCV)</strong> — anticorps anti-HCV + ARN viral.' },
+          { text: '<strong>Syphilis (Treponema pallidum)</strong> — tests tréponémiques et non tréponémiques.' },
+        ]
+      },
+      {
+        type: 'steps',
+        label: 'Tests complémentaires selon les pays',
+        items: [
+          { text: '<strong>HTLV I/II</strong> — virus T-lymphotrope humain (zones endémiques).' },
+          { text: '<strong>Paludisme</strong> — en zones d\'endémie ou chez les donneurs voyageurs.' },
+          { text: '<strong>Virus du Nil occidental (VNO)</strong> — selon la saisonnalité.' },
+        ]
+      },
+      {
+        type: 'tags',
+        label: 'Décision finale',
+        items: ['Tests négatifs → Sang validé', 'Tests positifs → Poche éliminée', 'Donneur notifié', 'Données tracées']
+      }
+    ]
+  },
+  {
+    num: 4,
+    icon: '🩸',
+    title: 'Analyses immuno-hématologiques',
+    teaser: 'Groupage ABO/Rh, RAI et — au cœur de ce mémoire — la recherche des hémolysines.',
+    badge: '★ Clé',
+    featured: true,
+    objective: 'Déterminer la compatibilité immunologique entre le sang du donneur et celui du receveur, avec une attention particulière aux hémolysines chez les donneurs de groupe O.',
+    content: [
+      {
+        type: 'hemolysin-sim',
+        label: 'Simulateur interactif — Détecteur d\'hémolysines'
+      },
+      {
+        type: 'compat-matrix',
+        label: 'Matrice de compatibilité ABO — donneur × receveur'
+      },
+      {
+        type: 'accordion',
+        label: 'Sous-analyses réalisées',
+        items: [
+          {
+            label: 'a',
+            title: 'Groupage ABO',
+            body: 'Détermine le groupe sanguin du donneur parmi les 4 groupes principaux : <strong>A, B, AB ou O</strong>. Réalisé par épreuve globulaire (avec anti-A et anti-B) et épreuve sérique (avec hématies-tests A et B). Les deux épreuves doivent concorder.',
+            highlight: null
+          },
+          {
+            label: 'b',
+            title: 'Groupage Rhésus (D)',
+            body: 'Recherche de l\'antigène D à la surface des globules rouges. Le résultat détermine si le donneur est <strong>Rh positif</strong> (porteur de l\'antigène D) ou <strong>Rh négatif</strong> (absence de D). Crucial pour éviter l\'allo-immunisation.',
+            highlight: null
+          },
+          {
+            label: 'c',
+            title: 'Recherche du D faible (weak D)',
+            body: 'Certains sujets expriment l\'antigène D de manière faible ou partielle. La technique d\'élution indirecte permet de détecter cette expression réduite. Un D faible est transfusé comme Rh positif pour la sécurité du receveur.',
+            highlight: null
+          },
+          {
+            label: 'd',
+            title: 'Recherche d\'Agglutinines Irrégulières (RAI)',
+            body: 'Détection d\'anticorps irréguliers (anti-Kell, anti-Duffy, anti-Kidd, etc.) dans le sérum du donneur ou du receveur. Ces anticorps peuvent provoquer des accidents hémolytiques s\'ils réagissent avec les antigènes correspondants chez le receveur.',
+            highlight: null
+          },
+          {
+            label: 'e',
+            title: 'Recherche des Hémolysines ★',
+            body: 'Réalisée principalement chez les <strong>donneurs de groupe O</strong>. Détecte la présence d\'anticorps anti-A et/ou anti-B de classe IgG, capables de traverser les membranes et de provoquer une <strong>hémolyse intravasculaire</strong> chez un receveur de groupe A, B ou AB.',
+            highlight: '⚠ Un donneur O « dangereux » (hémolyseur) ne doit pas être transfusé universellement. Son plasma/sang peut provoquer un accident transfusionnel grave chez un receveur non-O.'
+          },
+        ]
+      },
+      {
+        type: 'cas-clinique',
+        label: 'Cas clinique — Décision du biologiste'
+      }
+    ]
+  },
+  {
+    num: 5,
+    icon: '✅',
+    title: 'Qualification biologique du don',
+    teaser: 'Validation ou élimination de la poche après l\'ensemble des analyses.',
+    badge: null,
+    objective: 'Valider la poche sanguine pour utilisation transfusionnelle après synthèse de tous les résultats.',
+    content: [
+      {
+        type: 'steps',
+        label: 'Processus de validation',
+        items: [
+          { text: '<strong>Conformité sérologique</strong> — tous les tests infectieux négatifs.' },
+          { text: '<strong>Conformité immuno-hématologique</strong> — groupage et RAI sans anomalie.' },
+          { text: '<strong>Intégrité de la poche</strong> — vérification visuelle, absence de coagulation ou hémolyse visible.' },
+          { text: '<strong>Traçabilité complète</strong> — enregistrement informatisé de toutes les données du don.' },
+        ]
+      },
+      {
+        type: 'tags',
+        label: 'Résultat',
+        items: ['Conforme → Validée ✓', 'Non conforme → Éliminée ✗', 'Données archivées', 'Traçabilité totale']
+      }
+    ]
+  },
+  {
+    num: 6,
+    icon: '🏷',
+    title: 'Préparation des produits sanguins',
+    teaser: 'Séparation du sang total en concentrés de GR, plasma et plaquettes.',
+    badge: null,
+    objective: 'Adapter le produit sanguin au besoin thérapeutique spécifique du receveur.',
+    content: [
+      {
+        type: 'steps',
+        label: 'Produits dérivés du sang total',
+        items: [
+          { text: '<strong>Concentrés de Globules Rouges (CGR)</strong> — pour les anémies et hémorragies. Hématocrite ≥ 70%.' },
+          { text: '<strong>Plasma Frais Congelé (PFC)</strong> — apport en facteurs de coagulation, traitement des coagulopathies.' },
+          { text: '<strong>Concentrés Plaquettaires (CP)</strong> — prévention et traitement des thrombopénies sévères.' },
+        ]
+      },
+      {
+        type: 'tags',
+        label: 'Techniques utilisées',
+        items: ['Centrifugation', 'Filtration leucocytaire', 'Inactivation des agents pathogènes', 'Irradiation']
+      }
+    ]
+  },
+  {
+    num: 7,
+    icon: '❄️',
+    title: 'Conservation et stockage',
+    teaser: 'Températures spécifiques selon le produit : GR, plasma, plaquettes.',
+    badge: null,
+    objective: 'Maintenir la qualité et la viabilité de chaque produit sanguin jusqu\'à son utilisation.',
+    content: [
+      {
+        type: 'table',
+        label: 'Conditions de conservation',
+        items: [
+          { product: 'Concentrés de Globules Rouges', temp: '+2 à +6 °C', info: '42 jours maximum', detail: 'Réfrigération contrôlée' },
+          { product: 'Plasma Frais Congelé', temp: '≤ −25 °C', info: '1 an', detail: 'Congélation rapide < 6h' },
+          { product: 'Concentrés Plaquettaires', temp: '+20 à +24 °C', info: '5 à 7 jours', detail: 'Agitation continue obligatoire' },
+        ]
+      }
+    ]
+  },
+  {
+    num: 8,
+    icon: '📋',
+    title: 'Prescription transfusionnelle',
+    teaser: 'Indication médicale : anémie, hémorragie, chirurgie, cancer, thrombopénie.',
+    badge: null,
+    objective: 'Établir une indication médicale rigoureuse justifiant le bénéfice de la transfusion.',
+    content: [
+      {
+        type: 'steps',
+        label: 'Indications principales',
+        items: [
+          { text: '<strong>Anémie</strong> — hémoglobine < 7 g/dL (ou < 10 g/dL en pathologie cardiaque).' },
+          { text: '<strong>Hémorragie aiguë</strong> — perte > 20–30% de la masse sanguine.' },
+          { text: '<strong>Chirurgie programmée</strong> — anticipation des pertes opératoires importantes.' },
+          { text: '<strong>Hémato-oncologie</strong> — aplasies médullaires, chimiothérapies myélosuppressives.' },
+          { text: '<strong>Thrombopénie sévère</strong> — plaquettes < 10 G/L ou < 50 G/L en cas de geste invasif.' },
+        ]
+      },
+      {
+        type: 'tags',
+        label: 'Éléments de la prescription',
+        items: ['Identité patient', 'Type de produit', 'Quantité / volume', 'Degré d\'urgence', 'Exigences particulières']
+      }
+    ]
+  },
+  {
+    num: 9,
+    icon: '🔍',
+    title: 'Examens pré-transfusionnels',
+    teaser: 'Groupage ABO/Rh du receveur, RAI et test de compatibilité croisé.',
+    badge: null,
+    objective: 'Vérifier la compatibilité immunologique entre le produit sanguin et le receveur avant toute transfusion.',
+    content: [
+      {
+        type: 'steps',
+        label: 'Analyses obligatoires chez le receveur',
+        items: [
+          { text: '<strong>Groupage ABO/Rh</strong> — deux déterminations indépendantes exigées (réglementation française et algérienne).' },
+          { text: '<strong>Phénotypage étendu (Kell, Duffy, Kidd, MNS)</strong> — selon l\'historique transfusionnel.' },
+          { text: '<strong>RAI du receveur</strong> — dépistage d\'anticorps acquis après transfusions ou grossesses antérieures.' },
+          { text: '<strong>Test de compatibilité (Cross-match)</strong> — mélange du sérum du receveur avec les hématies du donneur choisi.' },
+        ]
+      },
+      {
+        type: 'tags',
+        label: 'Compatibilité ABO',
+        items: ['O → Universel donneur GR', 'AB → Universel receveur', 'Respecter le Rhésus', 'Vérifier RAI avant tout']
+      }
+    ]
+  },
+  {
+    num: 10,
+    icon: '🏥',
+    title: 'Distribution de la poche sanguine',
+    teaser: 'Délivrance, contrôles ultimes et surveillance de la transfusion.',
+    badge: null,
+    objective: 'Garantir la sécurité ultime de l\'acte transfusionnel au lit du patient.',
+    content: [
+      {
+        type: 'steps',
+        label: 'Vérifications avant délivrance',
+        items: [
+          { text: '<strong>Identité du patient</strong> — vérification active au lit du patient, bracelet inclus.' },
+          { text: '<strong>Concordance de groupe</strong> — comparaison du groupe du patient avec l\'étiquette de la poche.' },
+          { text: '<strong>Contrôle de la poche</strong> — date de péremption, intégrité, aspect macroscopique.' },
+          { text: '<strong>Validation finale</strong> — signature du médecin ou de l\'infirmier délivrant la poche.' },
+        ]
+      },
+      {
+        type: 'steps',
+        label: 'Surveillance transfusionnelle',
+        items: [
+          { text: '<strong>Contrôle ultime au lit</strong> — test de Beth-Vincent (ABO) réalisé juste avant la pose.' },
+          { text: '<strong>Débit initial lent</strong> — les 15 premières minutes à faible débit pour détecter une réaction précoce.' },
+          { text: '<strong>Surveillance clinique</strong> — constantes (FC, TA, T°) pendant toute la transfusion.' },
+          { text: '<strong>Traçabilité post-transfusionnelle</strong> — enregistrement de la transfusion dans le dossier patient.' },
+        ]
+      }
+    ]
+  }
+];
+
+let currentSection = 0;
+const visitedSections = new Set();
+
+function exportModulePDF(moduleIdx) {
+  const m = modules[moduleIdx];
+  const btn = document.getElementById(`module-pdf-btn-${moduleIdx}`);
+  if (!btn) return;
+  
+  btn.textContent = 'Génération…';
+  btn.disabled = true;
+  
+  function doExport() {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    const W = 210, H = 297, ML = 18, MR = 18, MT = 20, CW = W - ML - MR;
+    let y = MT;
+    const CRIMSON=[180,58,67],CRIMSON_DARK=[139,26,26],ROSE=[240,125,134],GOLD=[189,149,80],GOLD_DIM=[215,189,132],BG=[255,248,246],BG2=[255,241,239],SURFACE=[255,255,255],TEXT=[51,36,39],DIM=[111,91,95],MUTED=[168,143,148],BORDER=[232,199,196],GREEN=[47,148,98];
+    const stripHtml = text => String(text || '').replace(/<[^>]+>/g, '');
+    const clean = text => stripHtml(text)
+      .replace(/✓/g, '')
+      .replace(/✗/g, '')
+      .replace(/⚡/g, '')
+      .replace(/★/g, '')
+      .replace(/[—–]/g, '-')
+      .replace(/≥/g, '>=')
+      .replace(/≤/g, '<=')
+      .replace(/−/g, '-')
+      .replace(/×/g, 'x')
+      .replace(/\s*→\s*/g, ' : ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    
+    function pageBase() {
+      doc.setFillColor(...BG); doc.rect(0,0,W,H,'F');
+      doc.setFillColor(...BG2); doc.rect(0,0,W,44,'F');
+      doc.setFillColor(...CRIMSON); doc.rect(0,0,3,H,'F');
+      drawBloodCell(W-30,24,18,-16,0.32);
+      drawBloodCell(W-58,38,10,22,0.22);
+    }
+    
+    function drawBloodCell(cx,cy,r,rot=0,opacity=0.28) {
+      doc.setGState(new doc.GState({opacity}));
+      doc.setFillColor(...ROSE);
+      doc.ellipse(cx,cy,r*1.35,r*0.82,'F',rot);
+      doc.setFillColor(...CRIMSON);
+      doc.ellipse(cx,cy,r*0.68,r*0.38,'F',rot);
+      doc.setFillColor(255,220,216);
+      doc.ellipse(cx-r*0.28,cy-r*0.22,r*0.38,r*0.18,'F',rot);
+      doc.setGState(new doc.GState({opacity:1}));
+    }
+    
+    function newPage() { doc.addPage(); pageBase(); y=MT; }
+    function checkSpace(n) { if(y+n>H-18) newPage(); }
+    function footer(label,page) {
+      doc.setFont('helvetica','normal'); doc.setFontSize(6.8); doc.setTextColor(...MUTED);
+      doc.text(label,ML,H-10); doc.text(String(page),W-MR,H-10,{align:'right'});
+    }
+    function sectionHeader(num,title) {
+      checkSpace(24);
+      const sectionNum = Number.isFinite(Number(num)) ? String(num).padStart(2,'0') : String(num);
+      doc.setFont('helvetica','normal'); doc.setFontSize(40); doc.setTextColor(244,214,213); doc.text(sectionNum,ML,y+10);
+      doc.setFont('helvetica','bold'); doc.setFontSize(14); doc.setTextColor(...TEXT); doc.text(clean(title),ML+20,y+7);
+      doc.setDrawColor(...CRIMSON); doc.setLineWidth(0.45); doc.line(ML,y+11,W-MR,y+11);
+      y+=18;
+    }
+    function bullet(text) {
+      const lines=doc.splitTextToSize(clean(text),CW-10); checkSpace(lines.length*4.5+4);
+      doc.setFillColor(...CRIMSON); doc.circle(ML+1.2,y+1.2,0.9,'F');
+      doc.setFont('helvetica','normal'); doc.setFontSize(8.5); doc.setTextColor(...DIM); doc.text(lines,ML+5,y+2);
+      y+=lines.length*4.5+1;
+    }
+    function labelRow(label) {
+      checkSpace(8); const labelText=clean(label).toUpperCase();
+      doc.setFont('helvetica','bold'); doc.setFontSize(6.8); doc.setTextColor(...GOLD); doc.setDrawColor(...GOLD_DIM);
+      doc.text(labelText,ML,y+2); doc.setLineWidth(0.2); doc.line(ML+doc.getTextWidth(labelText)+3,y+1.4,W-MR,y+1.4); y+=7;
+    }
+    function objective(text) {
+      const lines=doc.splitTextToSize('Objectif - '+clean(text),CW-12); const h=Math.max(13,lines.length*4.2+6); checkSpace(h+4);
+      doc.setFillColor(...SURFACE); doc.roundedRect(ML,y,CW,h,1.6,1.6,'F');
+      doc.setDrawColor(...BORDER); doc.roundedRect(ML,y,CW,h,1.6,1.6);
+      doc.setFillColor(...CRIMSON); doc.rect(ML,y,2.5,h,'F');
+      doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(...DIM); doc.text(lines,ML+7,y+5);
+      y+=h+4;
+    }
+    function tag(text) {
+      const label=clean(text); const tw=Math.min(doc.getTextWidth(label)+7,CW); checkSpace(7);
+      doc.setFillColor(...BG2); doc.roundedRect(ML,y,tw,5.8,1.4,1.4,'F');
+      doc.setDrawColor(...BORDER); doc.roundedRect(ML,y,tw,5.8,1.4,1.4);
+      doc.setFont('helvetica','normal'); doc.setFontSize(6.8); doc.setTextColor(...CRIMSON_DARK); doc.text(label,ML+3.5,y+4);
+      y+=8;
+    }
+    function tableRow(c1,c2,c3,isH=false) {
+      checkSpace(8); const rH=7.5;
+      if(isH){doc.setFillColor(...BG2);doc.rect(ML,y,CW,rH,'F');doc.setFont('helvetica','bold');doc.setFontSize(7);doc.setTextColor(...GOLD);}
+      else{doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(...DIM);doc.setDrawColor(...BORDER);doc.setLineWidth(0.1);doc.line(ML,y+rH,ML+CW,y+rH);}
+      doc.text(clean(c1),ML+2,y+4.8); doc.text(clean(c2),ML+CW*0.52,y+4.8); doc.setTextColor(...GOLD); doc.text(clean(c3),ML+CW*0.78,y+4.8); y+=rH;
+    }
+    function gap(n=4){y+=n;}
+    
+    // COVER PAGE FOR MODULE
+    pageBase();
+    drawBloodCell(W-68,82,26,-10,0.38); drawBloodCell(W-38,110,15,24,0.24); drawBloodCell(42,192,18,-24,0.18);
+    doc.setFont('helvetica','bold'); doc.setFontSize(29); doc.setTextColor(...TEXT); doc.text('HémoSafe',ML,48);
+    doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.setTextColor(...GOLD); doc.text('Module de la Chaîne Transfusionnelle',ML,56);
+    doc.setFillColor(...SURFACE); doc.roundedRect(ML,72,CW,43,2,2,'F'); doc.setDrawColor(...BORDER); doc.roundedRect(ML,72,CW,43,2,2);
+    doc.setFillColor(...CRIMSON); doc.rect(ML,72,2.5,43,'F');
+    doc.setFont('helvetica','bold'); doc.setFontSize(7); doc.setTextColor(...GOLD); doc.text('MODULE '+String(m.num).padStart(2,'0'),ML+8,80);
+    doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.setTextColor(...TEXT);
+    doc.text(clean(m.title),ML+8,88);
+    doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(...DIM);
+    doc.text(clean(m.objective),ML+8,102);
+    doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(...DIM);doc.text('HémoSafe - Application éducative en immuno-hématologie transfusionnelle',ML,H-12);doc.text(`Généré le ${new Date().toLocaleDateString('fr-FR')}`,W-MR,H-12,{align:'right'});
+    
+    // MODULE CONTENT
+    newPage(); 
+    sectionHeader(m.num,m.title); 
+    gap(2); 
+    objective(m.objective);
+    
+    m.content.forEach(block=>{
+      if(block.type==='steps'){labelRow(block.label);block.items.forEach(it=>bullet(it.text.replace(/<[^>]+>/g,'')));gap(3);}
+      else if(block.type==='tags'){labelRow(block.label);block.items.forEach(t=>tag(t));gap(3);}
+      else if(block.type==='table'){labelRow(block.label);tableRow('Produit sanguin','Température','Durée max',true);block.items.forEach(r=>tableRow(r.product,r.temp,r.info));gap(3);}
+      else if(block.type==='accordion'){labelRow(block.label);block.items.forEach(item=>{checkSpace(10);doc.setFillColor(...SURFACE);doc.rect(ML,y,CW,8,'F');doc.setDrawColor(...BORDER);doc.rect(ML,y,CW,8);doc.setFont('helvetica','bold');doc.setFontSize(7);doc.setTextColor(...GOLD);doc.text(clean(item.label).toUpperCase(),ML+3,y+5);doc.setTextColor(...TEXT);doc.setFontSize(8.5);doc.text(clean(item.title),ML+10,y+5);y+=10;const bl=doc.splitTextToSize(clean(item.body),CW-8);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(...DIM);checkSpace(bl.length*4.2+4);doc.text(bl,ML+6,y+2);y+=bl.length*4.2+3;if(item.highlight){const hl=doc.splitTextToSize(clean(item.highlight),CW-14);checkSpace(hl.length*4.2+9);doc.setFillColor(...BG2);doc.rect(ML,y,CW,hl.length*4.2+6,'F');doc.setFillColor(...CRIMSON);doc.rect(ML,y,2,hl.length*4.2+6,'F');doc.setFont('helvetica','bold');doc.setFontSize(7.5);doc.setTextColor(...CRIMSON_DARK);doc.text(hl,ML+6,y+4);y+=hl.length*4.2+10;}gap(2);});}
+    });
+    
+    doc.setFont('helvetica','normal');doc.setFontSize(6.5);doc.setTextColor(...DIM);doc.text(clean(`Module ${m.num} / 10 - ${m.title}`),ML,H-10);
+    
+    doc.save(`HémoSafe_Module_${String(m.num).padStart(2,'0')}_${clean(m.title).replace(/\s+/g,'_')}.pdf`);
+    btn.textContent='📥 Télécharger ce module en PDF'; 
+    btn.disabled=false;
+  }
+  
+  if(window.jspdf){doExport();}else{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';s.onload=doExport;s.onerror=()=>{btn.textContent='📥 Télécharger ce module en PDF';btn.disabled=false;alert('Impossible de charger jsPDF. Vérifiez votre connexion internet.');};document.head.appendChild(s);}
+}
+
+function exportPDF() {
+  const btn = document.getElementById('pdf-export-btn');
+  btn.textContent = 'Génération…';
+  btn.disabled = true;
+  function doExport() {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+    const W = 210, H = 297, ML = 18, MR = 18, MT = 20, CW = W - ML - MR;
+    let y = MT;
+    const CRIMSON=[180,58,67],CRIMSON_DARK=[139,26,26],ROSE=[240,125,134],GOLD=[189,149,80],GOLD_DIM=[215,189,132],BG=[255,248,246],BG2=[255,241,239],SURFACE=[255,255,255],TEXT=[51,36,39],DIM=[111,91,95],MUTED=[168,143,148],BORDER=[232,199,196],GREEN=[47,148,98];
+    const stripHtml = text => String(text || '').replace(/<[^>]+>/g, '');
+    const clean = text => stripHtml(text)
+      .replace(/✓/g, '')
+      .replace(/✗/g, '')
+      .replace(/⚡/g, '')
+      .replace(/★/g, '')
+      .replace(/[—–]/g, '-')
+      .replace(/≥/g, '>=')
+      .replace(/≤/g, '<=')
+      .replace(/−/g, '-')
+      .replace(/×/g, 'x')
+      .replace(/\s*→\s*/g, ' : ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    function pageBase() {
+      doc.setFillColor(...BG); doc.rect(0,0,W,H,'F');
+      doc.setFillColor(...BG2); doc.rect(0,0,W,44,'F');
+      doc.setFillColor(...CRIMSON); doc.rect(0,0,3,H,'F');
+      drawBloodCell(W-30,24,18,-16,0.32);
+      drawBloodCell(W-58,38,10,22,0.22);
+    }
+    function drawBloodCell(cx,cy,r,rot=0,opacity=0.28) {
+      doc.setGState(new doc.GState({opacity}));
+      doc.setFillColor(...ROSE);
+      doc.ellipse(cx,cy,r*1.35,r*0.82,'F',rot);
+      doc.setFillColor(...CRIMSON);
+      doc.ellipse(cx,cy,r*0.68,r*0.38,'F',rot);
+      doc.setFillColor(255,220,216);
+      doc.ellipse(cx-r*0.28,cy-r*0.22,r*0.38,r*0.18,'F',rot);
+      doc.setGState(new doc.GState({opacity:1}));
+    }
+    function newPage() { doc.addPage(); pageBase(); y=MT; }
+    function checkSpace(n) { if(y+n>H-18) newPage(); }
+    function footer(label,page) {
+      doc.setFont('helvetica','normal'); doc.setFontSize(6.8); doc.setTextColor(...MUTED);
+      doc.text(label,ML,H-10); doc.text(String(page),W-MR,H-10,{align:'right'});
+    }
+    function sectionHeader(num,title) {
+      checkSpace(24);
+      const sectionNum = Number.isFinite(Number(num)) ? String(num).padStart(2,'0') : String(num);
+      doc.setFont('helvetica','normal'); doc.setFontSize(40); doc.setTextColor(244,214,213); doc.text(sectionNum,ML,y+10);
+      doc.setFont('helvetica','bold'); doc.setFontSize(14); doc.setTextColor(...TEXT); doc.text(clean(title),ML+20,y+7);
+      doc.setDrawColor(...CRIMSON); doc.setLineWidth(0.45); doc.line(ML,y+11,W-MR,y+11);
+      y+=18;
+    }
+    function bullet(text) {
+      const lines=doc.splitTextToSize(clean(text),CW-10); checkSpace(lines.length*4.5+4);
+      doc.setFillColor(...CRIMSON); doc.circle(ML+1.2,y+1.2,0.9,'F');
+      doc.setFont('helvetica','normal'); doc.setFontSize(8.5); doc.setTextColor(...DIM); doc.text(lines,ML+5,y+2);
+      y+=lines.length*4.5+1;
+    }
+    function labelRow(label) {
+      checkSpace(8); const labelText=clean(label).toUpperCase();
+      doc.setFont('helvetica','bold'); doc.setFontSize(6.8); doc.setTextColor(...GOLD); doc.setDrawColor(...GOLD_DIM);
+      doc.text(labelText,ML,y+2); doc.setLineWidth(0.2); doc.line(ML+doc.getTextWidth(labelText)+3,y+1.4,W-MR,y+1.4); y+=7;
+    }
+    function objective(text) {
+      const lines=doc.splitTextToSize('Objectif - '+clean(text),CW-12); const h=Math.max(13,lines.length*4.2+6); checkSpace(h+4);
+      doc.setFillColor(...SURFACE); doc.roundedRect(ML,y,CW,h,1.6,1.6,'F');
+      doc.setDrawColor(...BORDER); doc.roundedRect(ML,y,CW,h,1.6,1.6);
+      doc.setFillColor(...CRIMSON); doc.rect(ML,y,2.5,h,'F');
+      doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(...DIM); doc.text(lines,ML+7,y+5);
+      y+=h+4;
+    }
+    function tag(text) {
+      const label=clean(text); const tw=Math.min(doc.getTextWidth(label)+7,CW); checkSpace(7);
+      doc.setFillColor(...BG2); doc.roundedRect(ML,y,tw,5.8,1.4,1.4,'F');
+      doc.setDrawColor(...BORDER); doc.roundedRect(ML,y,tw,5.8,1.4,1.4);
+      doc.setFont('helvetica','normal'); doc.setFontSize(6.8); doc.setTextColor(...CRIMSON_DARK); doc.text(label,ML+3.5,y+4);
+      y+=8;
+    }
+    function tableRow(c1,c2,c3,isH=false) {
+      checkSpace(8); const rH=7.5;
+      if(isH){doc.setFillColor(...BG2);doc.rect(ML,y,CW,rH,'F');doc.setFont('helvetica','bold');doc.setFontSize(7);doc.setTextColor(...GOLD);}
+      else{doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(...DIM);doc.setDrawColor(...BORDER);doc.setLineWidth(0.1);doc.line(ML,y+rH,ML+CW,y+rH);}
+      doc.text(clean(c1),ML+2,y+4.8); doc.text(clean(c2),ML+CW*0.52,y+4.8); doc.setTextColor(...GOLD); doc.text(clean(c3),ML+CW*0.78,y+4.8); y+=rH;
+    }
+    function gap(n=4){y+=n;}
+    // COVER
+    pageBase();
+    drawBloodCell(W-68,82,26,-10,0.38); drawBloodCell(W-38,110,15,24,0.24); drawBloodCell(42,192,18,-24,0.18);
+    doc.setFont('helvetica','bold'); doc.setFontSize(29); doc.setTextColor(...TEXT); doc.text('HémoSafe',ML,48);
+    doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.setTextColor(...GOLD); doc.text('Application éducative - Chaîne Transfusionnelle',ML,56);
+    doc.setFillColor(...SURFACE); doc.roundedRect(ML,72,CW,43,2,2,'F'); doc.setDrawColor(...BORDER); doc.roundedRect(ML,72,CW,43,2,2);
+    doc.setFillColor(...CRIMSON); doc.rect(ML,72,2.5,43,'F');
+    doc.setFont('helvetica','bold'); doc.setFontSize(7); doc.setTextColor(...GOLD); doc.text('MÉMOIRE DE RECHERCHE',ML+8,80);
+    doc.setFont('helvetica','bold'); doc.setFontSize(11); doc.setTextColor(...TEXT);
+    const mt=doc.splitTextToSize("L'intérêt de la recherche des hémolysines chez les donneurs de sang groupe O dans la prévention des accidents transfusionnels",CW-16);
+    doc.text(mt,ML+8,88); doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(...DIM);
+    const md=doc.splitTextToSize("Ce document résume les 10 modules de la chaîne transfusionnelle, la matrice de compatibilité ABO et le glossaire immuno-hématologique.",CW-16);
+    doc.text(md,ML+8,102);
+    y=125; doc.setFont('helvetica','bold'); doc.setFontSize(7); doc.setTextColor(...GOLD); doc.text('CONTENU',ML,y); doc.setLineWidth(0.3); doc.setDrawColor(...GOLD); doc.line(ML+doc.getTextWidth('CONTENU')+3,y-0.5,W-MR,y-0.5); y+=8;
+    ['10 Modules de la Chaîne Transfusionnelle','Matrice de Compatibilité ABO','Glossaire Immuno-Hématologique'].forEach(item=>{doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...DIM);doc.setFillColor(...CRIMSON);doc.circle(ML+2,y+1,1,'F');doc.text(item,ML+7,y+2.5);y+=9;});
+    doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(...DIM);doc.text('HémoSafe - Application éducative en immuno-hématologie transfusionnelle',ML,H-12);doc.text(`Généré le ${new Date().toLocaleDateString('fr-FR')}`,W-MR,H-12,{align:'right'});
+    // MODULES
+    modules.forEach((m,mi)=>{
+      newPage(); sectionHeader(m.num,m.title); gap(2); objective(m.objective);
+      m.content.forEach(block=>{
+        if(block.type==='steps'){labelRow(block.label);block.items.forEach(it=>bullet(it.text.replace(/<[^>]+>/g,'')));gap(3);}
+        else if(block.type==='tags'){labelRow(block.label);block.items.forEach(t=>tag(t));gap(3);}
+        else if(block.type==='table'){labelRow(block.label);tableRow('Produit sanguin','Température','Durée max',true);block.items.forEach(r=>tableRow(r.product,r.temp,r.info));gap(3);}
+        else if(block.type==='accordion'){labelRow(block.label);block.items.forEach(item=>{checkSpace(10);doc.setFillColor(...SURFACE);doc.rect(ML,y,CW,8,'F');doc.setDrawColor(...BORDER);doc.rect(ML,y,CW,8);doc.setFont('helvetica','bold');doc.setFontSize(7);doc.setTextColor(...GOLD);doc.text(clean(item.label).toUpperCase(),ML+3,y+5);doc.setTextColor(...TEXT);doc.setFontSize(8.5);doc.text(clean(item.title),ML+10,y+5);y+=10;const bl=doc.splitTextToSize(clean(item.body),CW-8);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(...DIM);checkSpace(bl.length*4.2+4);doc.text(bl,ML+6,y+2);y+=bl.length*4.2+3;if(item.highlight){const hl=doc.splitTextToSize(clean(item.highlight),CW-14);checkSpace(hl.length*4.2+9);doc.setFillColor(...BG2);doc.rect(ML,y,CW,hl.length*4.2+6,'F');doc.setFillColor(...CRIMSON);doc.rect(ML,y,2,hl.length*4.2+6,'F');doc.setFont('helvetica','bold');doc.setFontSize(7.5);doc.setTextColor(...CRIMSON_DARK);doc.text(hl,ML+6,y+4);y+=hl.length*4.2+10;}gap(2);});}
+      });
+      doc.setFont('helvetica','normal');doc.setFontSize(6.5);doc.setTextColor(...DIM);doc.text(clean(`Module ${m.num} / 10 - ${m.title}`),ML,H-10);doc.text(`${mi+2}`,W-MR,H-10,{align:'right'});
+    });
+    // MATRIX
+    newPage(); sectionHeader('M','Matrice de Compatibilité ABO'); gap(2); objective('Compatibilité entre groupes donneurs et receveurs. Rose = risque hémolysines O.');
+    const grps=['O','A','B','AB'],matD={'O→O':'ok','O→A':'warn','O→B':'warn','O→AB':'warn','A→O':'no','A→A':'ok','A→B':'no','A→AB':'ok','B→O':'no','B→A':'no','B→B':'ok','B→AB':'ok','AB→O':'no','AB→A':'no','AB→B':'no','AB→AB':'ok'},matL={ok:'Compatible',warn:'Hémolysines',no:'Incompatible'};
+    const cW=(CW-28)/4,cH=10,sX=ML+28;
+    doc.setFont('helvetica','bold');doc.setFontSize(7);doc.setTextColor(...GOLD);
+    grps.forEach((g,gi)=>doc.text(`Rec. ${g}`,sX+gi*cW+cW/2,y+4,{align:'center'})); y+=8;
+    grps.forEach(donor=>{checkSpace(cH+2);doc.setFillColor(...SURFACE);doc.rect(ML,y,26,cH,'F');doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(...TEXT);doc.text(`Don. ${donor}`,ML+2,y+cH/2+1.5);grps.forEach((rec,ri)=>{const st=matD[`${donor}→${rec}`]||'no';const cl={ok:[229,246,236],warn:[255,231,233],no:[250,220,222]};const tc={ok:GREEN,warn:CRIMSON_DARK,no:CRIMSON};doc.setFillColor(...cl[st]);doc.rect(sX+ri*cW,y,cW-1,cH,'F');doc.setFont('helvetica','bold');doc.setFontSize(6);doc.setTextColor(...tc[st]);doc.text(matL[st],sX+ri*cW+cW/2,y+cH/2+1.5,{align:'center'});});y+=cH+1;});
+    gap(8);labelRow('Légende');[['Compatible','ok'],['Risque hémolysines (donneur O)','warn'],['Incompatible','no']].forEach(([t,s])=>{const c={ok:GREEN,warn:CRIMSON_DARK,no:CRIMSON};doc.setFillColor(...c[s]);doc.circle(ML+2,y+1.5,2,'F');doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(...DIM);doc.text(t,ML+7,y+2.5);y+=7;});
+    doc.setFont('helvetica','normal');doc.setFontSize(6.5);doc.setTextColor(...DIM);doc.text('Matrice de Compatibilité ABO - HémoSafe',ML,H-10);doc.text(`${modules.length+2}`,W-MR,H-10,{align:'right'});
+    // GLOSSARY
+    newPage(); sectionHeader('G','Glossaire Immuno-Hématologique'); gap(2);
+    if(typeof GLOSSARY!=='undefined'){Object.entries(GLOSSARY).forEach(([id,entry])=>{const dl=doc.splitTextToSize(clean(entry.definition),CW-10);checkSpace(10+dl.length*4+4);doc.setFillColor(...SURFACE);doc.rect(ML,y,CW,8,'F');doc.setDrawColor(...BORDER);doc.rect(ML,y,CW,8);doc.setFillColor(...CRIMSON);doc.rect(ML,y,2,8,'F');doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(...TEXT);doc.text(clean(entry.title),ML+6,y+5.5);y+=10;doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(...DIM);doc.text(dl,ML+4,y+2);y+=dl.length*4+5;});}
+    doc.setFont('helvetica','normal');doc.setFontSize(6.5);doc.setTextColor(...DIM);doc.text('Glossaire - HémoSafe',ML,H-10);
+    doc.save('HémoSafe_Chaîne_Transfusionnelle.pdf');
+    btn.textContent='Exporter PDF'; btn.disabled=false;
+  }
+  if(window.jspdf){doExport();}else{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';s.onload=doExport;s.onerror=()=>{btn.textContent='Exporter PDF';btn.disabled=false;alert('Impossible de charger jsPDF. Vérifiez votre connexion internet.');};document.head.appendChild(s);}
+}
+
+function renderHome() {
+  const grid = document.getElementById('modules-grid');
+  grid.innerHTML = modules.map((m, i) => `
+    <div class="module-card${m.featured ? ' featured' : ''}" onclick="showSection(${i})">
+      ${m.badge ? `<div class="card-badge">${m.badge}</div>` : ''}
+      <div class="card-number">0${m.num}</div>
+      <div class="card-icon">${m.icon}</div>
+      <div class="card-title">${m.title}</div>
+      <div class="card-teaser">${m.teaser}</div>
+      <div class="card-arrow">Explorer <span>→</span></div>
+      ${visitedSections.has(i) ? '<div class=\"module-check\">✓</div>' : ''}
+    </div>
+  `).join('');
+}
+
+function showHome() {
+  renderHome();
+  document.getElementById('home-screen').classList.remove('screen-hidden');
+  document.getElementById('section-screen').classList.add('screen-hidden');
+  document.getElementById('nav-right').innerHTML = '<span class="nav-breadcrumb">Chaîne Transfusionnelle</span>';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  const home = document.getElementById('home-screen');
+  home.removeAttribute('data-glossary-applied');
+  applyGlossary(home);
+}
+
+function showSection(idx) {
+  currentSection = idx;
+  visitedSections.add(idx);
+  const m = modules[idx];
+  document.getElementById('home-screen').classList.add('screen-hidden');
+  document.getElementById('section-screen').classList.remove('screen-hidden');
+
+  document.getElementById('nav-right').innerHTML = `
+    <button class="nav-back" onclick="showHome()">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M9 11L5 7L9 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Retour
+    </button>
+  `;
+
+  const dots = modules.map((_, i) => `<div class="prog-dot${i === idx ? ' active' : ''}"></div>`).join('');
+
+  let contentHtml = m.content.map((block, bi) => {
+    const delay = 0.4 + bi * 0.12;
+    let inner = '';
+
+    if (block.type === 'steps') {
+      inner = `
+        <div class="block-label">${block.label}</div>
+        <div class="steps-list">
+          ${block.items.map(item => `
+            <div class="step-item">
+              <div class="step-bullet"></div>
+              <div class="step-text">${item.text}</div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    } else if (block.type === 'tags') {
+      inner = `
+        <div class="block-label">${block.label}</div>
+        <div class="tags">
+          ${block.items.map((t, ti) => `<span class="tag${ti % 3 === 0 ? ' red' : ti % 3 === 1 ? ' gold' : ''}">${t}</span>`).join('')}
+        </div>
+      `;
+    } else if (block.type === 'table') {
+      inner = `
+        <div class="block-label">${block.label}</div>
+        <table class="temps-table">
+          ${block.items.map(row => `
+            <tr>
+              <td>${row.product}</td>
+              <td>${row.temp}</td>
+              <td>${row.info}</td>
+            </tr>
+          `).join('')}
+        </table>
+      `;
+    } else if (block.type === 'hemolysin-sim') {
+      inner = buildHemolysinSimHtml(block.label);
+    } else if (block.type === 'compat-matrix') {
+      inner = buildCompatMatrixHtml(block.label);
+    } else if (block.type === 'cas-clinique') {
+      inner = buildCaseCliniqueHtml(block.label);
+    } else if (block.type === 'accordion') {
+      inner = `
+        <div class="block-label">${block.label}</div>
+        ${block.items.map((item, ai) => `
+          <div class="sub-section">
+            <div class="sub-header" onclick="toggleAccordion(this)">
+              <div class="sub-header-left">
+                <span class="sub-label">${item.label}</span>
+                <span class="sub-title">${item.title}</span>
+              </div>
+              <span class="sub-chevron">▶</span>
+            </div>
+            <div class="sub-body">
+              <p>${item.body}</p>
+              ${item.highlight ? `<div class="highlight">${item.highlight}</div>` : ''}
+            </div>
+          </div>
+        `).join('')}
+      `;
+    }
+
+    return `<div class="content-block" style="animation-delay:${delay}s">${inner}</div>`;
+  }).join('');
+
+  const hasHemoSim = m.content.some(b => b.type === 'hemolysin-sim' || b.type === 'compat-matrix');
+  document.getElementById('section-content').className = 'section-screen' + (hasHemoSim ? ' has-hemo-sim' : '');
+
+  document.getElementById('section-content').innerHTML = `
+    <div class="section-meta">
+      <div class="section-num">0${m.num}</div>
+      ${m.badge ? `<div class="section-badge">${m.badge}</div>` : ''}
+    </div>
+    <h2 class="section-title">${m.title}</h2>
+    <div class="section-objective">
+      <strong>Objectif —</strong> ${m.objective}
+    </div>
+    ${contentHtml}
+    <div class="section-footer">
+      <div class="footer-nav">
+        <button class="footer-btn" onclick="showSection(${idx - 1})" ${idx === 0 ? 'disabled' : ''}>← Précédent</button>
+        <button class="footer-btn" onclick="showSection(${idx + 1})" ${idx === modules.length - 1 ? 'disabled' : ''}>Suivant →</button>
+      </div>
+      <div style="display:flex; align-items:center; gap:12px; justify-content:space-between; flex-wrap:wrap;">
+        <button class="module-pdf-export-btn" id="module-pdf-btn-${idx}" onclick="exportModulePDF(${idx})">📥 Télécharger ce module en PDF</button>
+        <div>
+          <div class="section-progress">${idx + 1} / ${modules.length}</div>
+          <div class="progress-dots">${dots}</div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (document.getElementById('hemolysin-simulator')) initHemolysinSimulator();
+  if (document.getElementById('compat-matrix')) initCompatMatrix();
+  if (document.getElementById('cc-wrap')) initCasClinique();
+  const section = document.getElementById('section-content');
+  section.removeAttribute('data-glossary-applied');
+  applyGlossary(section);
+}
+
+/* ════════════════════════════════════════
+   DR HÉMOSAFE — GROQ CHAT
+════════════════════════════════════════ */
+let hemoChatHistory = [];
+let hemoChatBusy = false;
+
+function setChatStatus(text) {
+  const status = document.getElementById('hemo-chat-status');
+  if (status) status.textContent = text || '';
+}
+
+function addChatMessage(role, text, isError = false) {
+  const wrap = document.getElementById('hemo-chat-messages');
+  if (!wrap) return;
+  const msg = document.createElement('div');
+  msg.className = `hemo-msg ${role === 'user' ? 'user' : 'bot'}${isError ? ' error' : ''}`;
+  msg.textContent = text;
+  wrap.appendChild(msg);
+  wrap.scrollTop = wrap.scrollHeight;
+}
+
+function addStreamingBotMessage() {
+  const wrap = document.getElementById('hemo-chat-messages');
+  const msg = document.createElement('div');
+  const textNode = document.createTextNode('');
+  const dots = document.createElement('span');
+  let visibleText = '';
+  let pendingText = '';
+  let timer = null;
+  let finishResolver = null;
+
+  msg.className = 'hemo-msg bot typing';
+  dots.className = 'typing-dots';
+  dots.setAttribute('aria-label', 'Réponse en cours');
+  dots.innerHTML = '<span></span><span></span><span></span>';
+  msg.appendChild(textNode);
+  msg.appendChild(dots);
+  wrap.appendChild(msg);
+  wrap.scrollTop = wrap.scrollHeight;
+
+  function renderText(text) {
+    textNode.textContent = text;
+    if (text && dots.parentNode) dots.remove();
+    wrap.scrollTop = wrap.scrollHeight;
+  }
+
+  function pump() {
+    if (!pendingText) {
+      clearInterval(timer);
+      timer = null;
+      if (finishResolver) {
+        msg.classList.remove('typing');
+        if (dots.parentNode) dots.remove();
+        finishResolver();
+        finishResolver = null;
+      }
+      return;
+    }
+
+    const step = pendingText.length > 240 ? 5 : pendingText.length > 120 ? 3 : 2;
+    visibleText += pendingText.slice(0, step);
+    pendingText = pendingText.slice(step);
+    renderText(visibleText);
+  }
+
+  return {
+    update(text) {
+      const nextText = normalizeAssistantPayload(text, true);
+      if (!nextText || nextText.length <= visibleText.length) return;
+      pendingText += nextText.slice(visibleText.length + pendingText.length);
+      if (!timer) timer = setInterval(pump, 16);
+    },
+    finish(text) {
+      const finalText = normalizeAssistantPayload(text);
+      const queuedLength = visibleText.length + pendingText.length;
+      if (finalText.length > queuedLength) pendingText += finalText.slice(queuedLength);
+      if (!timer) timer = setInterval(pump, 16);
+      return new Promise(resolve => {
+        finishResolver = resolve;
+        if (!pendingText) pump();
+      });
+    },
+    fail(text) {
+      msg.classList.remove('typing');
+      msg.classList.add('error');
+      if (timer) clearInterval(timer);
+      timer = null;
+      renderText(text);
+      if (dots.parentNode) dots.remove();
+    }
+  };
+}
+
+function normalizeAssistantPayload(text, isPartial = false) {
+  const raw = String(text || '').trimStart();
+  if (!raw.startsWith('{')) return String(text || '');
+
+  try {
+    const parsed = JSON.parse(raw);
+    if (typeof parsed.answer === 'string') return parsed.answer;
+    if (typeof parsed.error === 'string') return parsed.error;
+  } catch (err) {
+    if (isPartial) return '';
+  }
+
+  return String(text || '');
+}
+
+function addChatExamples() {
+  const wrap = document.getElementById('hemo-chat-messages');
+  if (!wrap || wrap.querySelector('.hemo-chat-examples')) return;
+  const intro = document.createElement('div');
+  intro.className = 'hemo-msg bot';
+  intro.textContent = 'Bonjour, je suis Dr. HémoSafe. Posez-moi une question sur les hémolysines, la compatibilité ABO/Rhésus ou la qualification biologique du don.';
+  wrap.appendChild(intro);
+
+  const examples = document.createElement('div');
+  examples.className = 'hemo-chat-examples';
+  [
+    'Pourquoi 1/128 est-il un seuil critique ?',
+    'Différence entre IgG et IgM ?',
+    'Donneur O à 1/64 avec hémolyse douteuse : avis ?'
+  ].forEach(text => {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'hemo-chat-chip';
+    chip.textContent = text;
+    chip.addEventListener('click', () => {
+      const input = document.getElementById('hemo-chat-input');
+      input.value = text;
+      input.focus();
+    });
+    examples.appendChild(chip);
+  });
+  wrap.appendChild(examples);
+}
+
+function openChat() {
+  const chat = document.getElementById('hemo-chat');
+  const launcher = document.getElementById('hemo-chat-launcher');
+  chat.classList.add('open');
+  chat.setAttribute('aria-hidden', 'false');
+  launcher.setAttribute('aria-expanded', 'true');
+  addChatExamples();
+  setTimeout(() => document.getElementById('hemo-chat-input').focus(), 60);
+}
+
+function closeChat() {
+  const chat = document.getElementById('hemo-chat');
+  const launcher = document.getElementById('hemo-chat-launcher');
+  chat.classList.remove('open');
+  chat.setAttribute('aria-hidden', 'true');
+  launcher.setAttribute('aria-expanded', 'false');
+}
+
+function getCurrentModuleContext() {
+  const m = modules[currentSection];
+  const inSection = !document.getElementById('section-screen').classList.contains('screen-hidden');
+  return inSection && m
+    ? `Module actuellement ouvert : ${m.num}. ${m.title}. Objectif : ${m.objective}`
+    : 'Écran actuellement ouvert : accueil des 10 modules de la chaîne transfusionnelle.';
+}
+
+async function askDrHemoSafe(question, onChunk) {
+  let response;
+  try {
+    response = await fetch('/api/chat', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'text/plain'
+      },
+      body: JSON.stringify({
+        question,
+        moduleContext: getCurrentModuleContext(),
+        history: hemoChatHistory.slice(-8)
+      })
+    });
+  } catch (err) {
+    throw new Error('Serveur HémoSafe indisponible. Lancez l’application avec npm start puis ouvrez http://localhost:3000.');
+  }
+
+  if (!response.ok) {
+    let detail = '';
+    try {
+      const data = await response.json();
+      detail = data?.error?.message ? ` ${data.error.message}` : '';
+    } catch (err) {}
+    if (response.status === 503) throw new Error('Le serveur HémoSafe n\'a pas de clé Groq configurée.');
+    if (response.status === 429) throw new Error('Limite Groq atteinte. Réessayez dans un instant.');
+    throw new Error(`Réponse impossible (${response.status}).${detail}`);
+  }
+
+  if (!response.body) {
+    const answerText = await response.text();
+    const fallbackAnswer = normalizeAssistantPayload(answerText).trim();
+    if (fallbackAnswer) onChunk(fallbackAnswer, fallbackAnswer);
+    if (!fallbackAnswer) throw new Error('Réponse vide reçue du serveur.');
+    hemoChatHistory.push({ role: 'user', content: question }, { role: 'assistant', content: fallbackAnswer });
+    return fallbackAnswer;
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let answer = '';
+
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    const chunk = decoder.decode(value, { stream: true });
+    if (!chunk) continue;
+    answer += chunk;
+    onChunk(chunk, answer);
+  }
+
+  answer += decoder.decode();
+  answer = normalizeAssistantPayload(answer).trim();
+  if (!answer) throw new Error('Réponse vide reçue du serveur.');
+  hemoChatHistory.push({ role: 'user', content: question }, { role: 'assistant', content: answer });
+  return answer;
+}
+
+async function submitHemoChat(e) {
+  e.preventDefault();
+  if (hemoChatBusy) return;
+  const input = document.getElementById('hemo-chat-input');
+  const send = document.getElementById('hemo-chat-send');
+  const question = input.value.trim();
+  if (!question) return;
+
+  hemoChatBusy = true;
+  send.disabled = true;
+  input.value = '';
+  addChatMessage('user', question);
+  const botMessage = addStreamingBotMessage();
+  setChatStatus('Dr. HémoSafe réfléchit...');
+
+  try {
+    const answer = await askDrHemoSafe(question, (_, fullText) => botMessage.update(fullText));
+    await botMessage.finish(answer);
+    setChatStatus('');
+  } catch (err) {
+    botMessage.fail(err.message || 'Erreur de connexion au service Groq.');
+    setChatStatus('');
+  } finally {
+    hemoChatBusy = false;
+    send.disabled = false;
+    input.focus();
+  }
+}
+
+function initHemoChat() {
+  const launcher = document.getElementById('hemo-chat-launcher');
+  const close = document.getElementById('hemo-chat-close');
+
+  launcher.addEventListener('click', openChat);
+  close.addEventListener('click', closeChat);
+  document.getElementById('hemo-chat-form').addEventListener('submit', submitHemoChat);
+  document.getElementById('hemo-chat-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      document.getElementById('hemo-chat-form').requestSubmit();
+    }
+  });
+}
+
+
+/* ════════════════════════════════════════
+   CAS CLINIQUE v2 — full engine
+════════════════════════════════════════ */
+const CC_CASES = [
+  {
+    id: 1,
+    difficulty: 'easy',
+    difficultyLabel: 'Facile',
+    title: 'Donneur O dangereux — Décision urgente',
+    scenario: 'Un donneur de groupe <strong>O Rh+</strong>, 34 ans, se présente pour un don de sang total. La recherche d\'hémolysines retrouve un <strong>titre anti-A = 1/256</strong> (IgG) et <strong>anti-B = 1/64</strong> (IgG). Hémolyse in vitro : <strong>positive</strong>. Un patient de groupe <strong>A Rh+</strong> attend ce sang en urgence.',
+    dossier: [
+      { label: 'Donneur', value: 'O Rh+', type: 'normal' },
+      { label: 'Receveur', value: 'A Rh+', type: 'normal' },
+      { label: 'Anti-A (IgG)', value: '1/256 — élevé', type: 'alert' },
+      { label: 'Anti-B (IgG)', value: '1/64 — élevé', type: 'alert' },
+      { label: 'Hémolyse in vitro', value: 'Positive', type: 'alert' },
+      { label: 'Seuil critique usuel', value: '≥ 1/128 → rejet', type: 'warn' },
+    ],
+    steps: [
+      {
+        question: 'Première lecture du dossier : ce donneur présente-t-il un profil à risque ?',
+        options: [
+          'Non — le groupe O est le donneur universel, il peut donner à tout le monde.',
+          'Oui — les IgG anti-A à 1/256 dépassent le seuil critique et l\'hémolyse in vitro est positive.',
+          'Impossible à déterminer sans connaître le Rhésus du receveur.',
+          'Seulement si le receveur est de groupe AB.',
+        ],
+        correct: 1,
+        feedback: {
+          good: '<strong>Correct.</strong> Le titre anti-A de 1/256 dépasse largement le seuil critique de 1/128 généralement retenu. De plus, l\'hémolyse in vitro positive confirme que ces anticorps sont capables de lyser activement des hématies A en présence de complément. Ce donneur est classé <strong>« donneur O dangereux »</strong>.',
+          bad: '<strong>Incorrect.</strong> Le groupe O n\'est donneur universel que pour les concentrés de globules rouges dans certaines situations. Son plasma contient des anticorps anti-A et anti-B qui peuvent être hémolytiques. Un titre IgG ≥ 1/128 avec hémolyse in vitro positive est un critère absolu de risque.'
+        },
+        consequence: null
+      },
+      {
+        question: 'Le médecin urgentiste insiste : « le patient saigne, donnez-moi cette poche maintenant. » Quelle est votre décision ?',
+        options: [
+          'Valider la poche — en urgence vitale, le bénéfice dépasse le risque.',
+          'Valider uniquement si le volume transfusé reste inférieur à 200 ml.',
+          'Rejeter cette poche. Contacter en urgence l\'EFS pour un plasma A ou AB compatible.',
+          'Diluer la poche avec du sérum physiologique pour réduire la concentration en anticorps.',
+        ],
+        correct: 2,
+        feedback: {
+          good: '<strong>Bonne décision.</strong> Même en urgence vitale, ce plasma est contre-indiqué chez un receveur A. La démarche correcte est de contacter immédiatement l\'Établissement Français du Sang pour obtenir un plasma ABO-compatible. En parallèle, les concentrés de globules rouges O (lavés ou filtrés) peuvent être envisagés selon protocole.',
+          bad: '<strong>Décision dangereuse.</strong> Aucune urgence ne justifie l\'utilisation d\'un plasma hémolyseur chez un receveur incompatible. L\'hémolyse intravasculaire aiguë peut provoquer un choc hémolytique, une insuffisance rénale aiguë et le décès. Cette décision engage votre responsabilité médicale et pénale.'
+        },
+        consequence: {
+          type: 'lysis',
+          desc: 'Les anticorps anti-A (IgG) du donneur O se fixent sur les hématies A du receveur. En présence du complément, ils déclenchent une hémolyse intravasculaire : les globules rouges éclatent dans les vaisseaux, libérant de l\'hémoglobine libre → hémoglobinurie, insuffisance rénale, choc.'
+        }
+      },
+      {
+        question: 'Quelle mention inscrivez-vous dans le dossier du donneur ?',
+        options: [
+          'Exclusion définitive du don de sang — ce donneur ne peut plus jamais donner.',
+          'Hémolysines positives — plasma contre-indiqué chez receveurs non-O. CGR utilisables sous protocole. Suivi du titre recommandé.',
+          'Aucune mention spéciale — le résultat sera perdu avec la poche.',
+          'Mention confidentielle réservée au médecin du don uniquement.',
+        ],
+        correct: 1,
+        feedback: {
+          good: '<strong>Parfait.</strong> Le donneur n\'est pas exclu définitivement. Ses concentrés de globules rouges restent utilisables pour des receveurs O. La traçabilité précise — avec restriction plasmatique et suivi du titre — est la bonne pratique réglementaire.',
+          bad: '<strong>Incorrect.</strong> L\'exclusion définitive n\'est pas justifiée. Ce donneur peut continuer à donner ses globules rouges. La traçabilité précise avec restriction d\'usage du plasma est l\'approche correcte, conforme aux bonnes pratiques transfusionnelles.'
+        },
+        consequence: null
+      }
+    ]
+  },
+  {
+    id: 2,
+    difficulty: 'easy',
+    difficultyLabel: 'Facile',
+    title: 'Donneur O sûr — Savoir valider',
+    scenario: 'Mme Karima, 28 ans, groupe <strong>O Rh−</strong>, 2ème don. Résultats : <strong>anti-A IgM titre 1/8</strong>, <strong>anti-B IgM titre 1/4</strong>. Aucun IgG détecté. Hémolyse in vitro : <strong>négative</strong>. RAI négative. Sérologies infectieuses négatives.',
+    dossier: [
+      { label: 'Donneur', value: 'O Rh−', type: 'normal' },
+      { label: 'Anti-A (IgM)', value: '1/8 — naturel', type: 'ok' },
+      { label: 'Anti-B (IgM)', value: '1/4 — naturel', type: 'ok' },
+      { label: 'IgG anti-A/B', value: 'Non détecté', type: 'ok' },
+      { label: 'Hémolyse in vitro', value: 'Négative', type: 'ok' },
+      { label: 'RAI', value: 'Négative', type: 'ok' },
+    ],
+    steps: [
+      {
+        question: 'Ce profil correspond-il à un donneur O dangereux ?',
+        options: [
+          'Oui — tout donneur O possède des hémolysines et est donc dangereux.',
+          'Non — les anticorps détectés sont de classe IgM uniquement, à titres faibles, sans hémolyse in vitro. Ce profil est normal.',
+          'Impossible à dire — il faut attendre un 3ème contrôle.',
+          'Oui — le groupe O Rh− est toujours contre-indiqué en transfusion universelle.',
+        ],
+        correct: 1,
+        feedback: {
+          good: '<strong>Correct.</strong> Les IgM anti-A et anti-B à faibles titres sont des anticorps naturels présents chez tous les donneurs O. Ils ne traversent pas les membranes et ne provoquent pas d\'hémolyse clinique significative seuls. L\'absence d\'IgG et la négativité de l\'hémolyse in vitro confirment l\'absence d\'hémolysines vraies.',
+          bad: '<strong>Incorrect.</strong> Les anticorps anti-A et anti-B de classe IgM sont naturels et présents chez tout sujet O. Ce n\'est pas leur présence mais leur classe (IgG), leur titre (≥ 1/128) et la positivité de l\'hémolyse in vitro qui définissent un donneur O dangereux.'
+        },
+        consequence: null
+      },
+      {
+        question: 'Quelle décision prenez-vous pour cette poche ?',
+        options: [
+          'Rejeter — par précaution, tout sang O doit être réservé aux seuls receveurs O.',
+          'Valider — le profil est conforme. La poche peut être utilisée selon les règles ABO habituelles.',
+          'Valider uniquement pour les concentrés de globules rouges, rejeter le plasma.',
+          'Mettre en quarantaine en attendant un 2ème dosage IgG.',
+        ],
+        correct: 1,
+        feedback: {
+          good: '<strong>Correct.</strong> Ce don est validé. En l\'absence d\'IgG hémolytiques et avec une hémolyse in vitro négative, cette poche O peut être utilisée selon les règles de compatibilité ABO standard. Rejeter ce don serait une perte injustifiée de ressources sanguines précieuses.',
+          bad: '<strong>Incorrect.</strong> Ce profil ne répond à aucun critère de rejet. La validation est la bonne décision. La sur-prudence mal calibrée entraîne des rejets inutiles qui pénalisent les stocks de sang disponibles.'
+        },
+        consequence: {
+          type: 'safe',
+          desc: 'Les anticorps IgM anti-A et anti-B restent dans le plasma et ne franchissent pas les membranes. Ils peuvent provoquer une agglutination in vitro mais pas d\'hémolyse intravasculaire clinique significative. Ce don est sûr.'
+        }
+      }
+    ]
+  },
+  {
+    id: 3,
+    difficulty: 'medium',
+    difficultyLabel: 'Intermédiaire',
+    title: 'Incompatibilité Rhésus — Piège clinique',
+    scenario: 'Don de sang total de M. Amine, <strong>O Rh+</strong>, 24 ans. Recherche d\'hémolysines : <strong>anti-A IgG titre 1/16</strong>, hémolyse in vitro négative. Résultats rassurants. Un médecin demande ce sang pour une patiente <strong>O Rh−</strong>, 22 ans, en âge de procréer, anémiée.',
+    dossier: [
+      { label: 'Donneur', value: 'O Rh+', type: 'normal' },
+      { label: 'Receveur', value: 'O Rh−, femme 22 ans', type: 'warn' },
+      { label: 'Anti-A IgG', value: '1/16 — acceptable', type: 'ok' },
+      { label: 'Hémolyse in vitro', value: 'Négative', type: 'ok' },
+      { label: 'Compatibilité ABO', value: 'O → O : correcte', type: 'ok' },
+      { label: 'Compatibilité Rh', value: 'Rh+ → Rh− : ⚠ problème', type: 'alert' },
+    ],
+    steps: [
+      {
+        question: 'Les hémolysines sont acceptables et le groupe ABO est compatible. Pouvez-vous valider cette transfusion ?',
+        options: [
+          'Oui — groupe O vers O, c\'est compatible. Les hémolysines sont dans les normes.',
+          'Non — la compatibilité Rhésus est violée : transfuser du sang Rh+ à une femme Rh− en âge de procréer est contre-indiqué.',
+          'Oui — le Rhésus ne compte que pour les transfusions de plasma, pas de CGR.',
+          'Oui — en situation d\'anémie, la priorité est l\'urgence, pas le Rhésus.',
+        ],
+        correct: 1,
+        feedback: {
+          good: '<strong>Excellent.</strong> Le problème n\'était pas les hémolysines ici — c\'était le Rhésus. Transfuser du sang Rh+ à une femme Rh− en âge de procréer provoque une allo-immunisation anti-D. Si elle tombe enceinte d\'un bébé Rh+, ses anticorps anti-D traverseront le placenta et provoqueront une <strong>maladie hémolytique du nouveau-né</strong>, potentiellement fatale. Ce piège est classique à l\'examen.',
+          bad: '<strong>Piège classique.</strong> La compatibilité ABO et les hémolysines étaient bonnes — mais la compatibilité Rhésus est violée. Une femme Rh− en âge de procréer ne doit jamais recevoir de sang Rh+, sous peine d\'allo-immunisation anti-D et de risque de maladie hémolytique fœtale lors de futures grossesses.'
+        },
+        consequence: {
+          type: 'lysis',
+          desc: 'L\'antigène D (Rh+) du donneur déclenche une réponse immunitaire chez la receveuse Rh−. Elle produit des anticorps anti-D. Lors d\'une grossesse ultérieure avec un fœtus Rh+, ces anti-D traversent le placenta et attaquent les hématies fœtales → anémie fœtale sévère, ictère néonatal, mort in utero possible.'
+        }
+      },
+      {
+        question: 'Que faites-vous maintenant ?',
+        options: [
+          'Rejeter la poche et ne rien faire d\'autre.',
+          'Rejeter cette poche pour cette patiente. Signaler le besoin d\'un CGR O Rh− à l\'EFS. Documenter l\'incident dans le dossier.',
+          'Accepter la poche si la patiente signe un consentement éclairé.',
+          'Remplacer le CGR par du plasma O — le plasma ne pose pas de problème Rh.',
+        ],
+        correct: 1,
+        feedback: {
+          good: '<strong>Parfait.</strong> La triade correcte : rejeter pour cette patiente, trouver la ressource adaptée (CGR O Rh−), et documenter. La traçabilité est obligatoire même quand la poche n\'est pas utilisée.',
+          bad: '<strong>Insuffisant.</strong> Il ne suffit pas de rejeter. Il faut trouver activement un CGR O Rh− pour la patiente (urgence médicale), et documenter l\'incident dans le dossier transfusionnel.'
+        },
+        consequence: null
+      }
+    ]
+  },
+  {
+    id: 4,
+    difficulty: 'hard',
+    difficultyLabel: 'Avancé',
+    title: 'Titre borderline — Décision nuancée',
+    scenario: 'Donneur <strong>O Rh+</strong>, 45 ans, régulier (12ème don). Résultats actuels : <strong>anti-A IgG titre 1/64</strong>, anti-B IgG titre 1/16, hémolyse in vitro : <strong>douteuse (±)</strong>. Précédent don il y a 6 mois : anti-A IgG titre 1/32, hémolyse négative. Receveur potentiel : <strong>AB Rh+</strong>.',
+    dossier: [
+      { label: 'Donneur', value: 'O Rh+, 12ème don', type: 'normal' },
+      { label: 'Anti-A IgG (actuel)', value: '1/64 — progression ↑', type: 'warn' },
+      { label: 'Anti-A IgG (J-6 mois)', value: '1/32 — était stable', type: 'warn' },
+      { label: 'Hémolyse in vitro', value: 'Douteuse (±)', type: 'warn' },
+      { label: 'Receveur', value: 'AB Rh+ — porte antigènes A et B', type: 'alert' },
+      { label: 'Seuil critique', value: '≥ 1/128 → rejet formel', type: 'normal' },
+    ],
+    steps: [
+      {
+        question: 'Le titre anti-A IgG est à 1/64 — en dessous du seuil formel de 1/128. Mais le titre a doublé en 6 mois et l\'hémolyse in vitro est douteuse. Quelle est votre interprétation ?',
+        options: [
+          'Pas de problème — 1/64 est sous le seuil de 1/128, on valide sans hésiter.',
+          'Profil préoccupant : progression du titre + hémolyse douteuse + receveur AB (double cible A et B). La prudence s\'impose même si le seuil formel n\'est pas atteint.',
+          'Rejeter définitivement ce donneur — tout titre IgG positif est dangereux.',
+          'Ignorer le résultat douteux de l\'hémolyse — les tests in vitro ont un taux d\'erreur élevé.',
+        ],
+        correct: 1,
+        feedback: {
+          good: '<strong>Raisonnement clinique excellent.</strong> Le seuil de 1/128 est un repère, pas une frontière absolue. La cinétique (doublement en 6 mois), l\'hémolyse douteuse et le profil particulier du receveur AB (qui porte les deux antigènes A et B, donc double cible) sont des facteurs aggravants qui justifient une prudence accrue, même sous le seuil formel.',
+          bad: '<strong>Raisonnement trop mécaniste.</strong> La biologie clinique ne se limite pas à des seuils fixes. La progression du titre, l\'hémolyse douteuse et le receveur AB (double cible) créent un contexte de risque intermédiaire qui nécessite une décision nuancée, pas une validation automatique.'
+        },
+        consequence: null
+      },
+      {
+        question: 'Quelle décision prenez-vous pour cette poche destinée à ce receveur AB ?',
+        options: [
+          'Valider sans restriction — 1/64 est dans les normes.',
+          'Valider les concentrés de globules rouges uniquement. Éliminer le plasma. Documenter la progression du titre et recommander une surveillance rapprochée du donneur.',
+          'Rejeter l\'intégralité de la poche — plasma et CGR.',
+          'Reporter la décision à demain après un 2ème dosage.',
+        ],
+        correct: 1,
+        feedback: {
+          good: '<strong>Décision nuancée et correcte.</strong> C\'est précisément ce que la recherche des hémolysines permet de faire : une gestion différenciée des produits. Les CGR O lavés ou filtrés ont un contenu plasmatique résiduel négligeable et peuvent être transfusés. C\'est le plasma — riche en anticorps — qui est à risque. Rejeter toute la poche serait excessif et pénaliserait inutilement les stocks.',
+          bad: '<strong>Pas optimal.</strong> La bonne réponse n\'est ni valider tout, ni rejeter tout. Les concentrés de globules rouges (surtout lavés) peuvent être utilisés car ils contiennent peu de plasma résiduel. C\'est la gestion différenciée des produits sanguins — exactement l\'intérêt pratique de la recherche des hémolysines décrite dans ce mémoire.'
+        },
+        consequence: {
+          type: 'warn',
+          desc: 'Un titre en progression avec hémolyse douteuse doit déclencher une surveillance renforcée du donneur. Le prochain don (3–6 mois) devra être contrôlé. Si le titre atteint 1/128 ou si l\'hémolyse in vitro devient franche, le plasma sera définitivement contre-indiqué chez les receveurs non-O.'
+        }
+      },
+      {
+        question: 'Quelle recommandation formulez-vous pour le suivi de ce donneur ?',
+        options: [
+          'Aucune — le don est terminé, on ne revoit ce donneur que lors de son prochain don spontané.',
+          'Convoquer dans 3 à 6 mois pour contrôle du titre anti-A IgG. Si ≥ 1/128 ou hémolyse franche : restriction plasma définitive.',
+          'Interdire tout nouveau don pendant 2 ans.',
+          'Envoyer un courrier d\'information au donneur pour qu\'il change d\'alimentation.',
+        ],
+        correct: 1,
+        feedback: {
+          good: '<strong>Exact.</strong> La surveillance active du donneur est une composante essentielle de la prévention. Une cinétique croissante doit être suivie. Ce donneur régulier est précieux — l\'objectif est de le garder dans le circuit en gérant le risque de façon proactive, pas de l\'exclure prématurément.',
+          bad: '<strong>Incorrect.</strong> La surveillance active à 3–6 mois est la bonne pratique. Un titre en progression sans surveillance peut conduire à l\'utilisation d\'une poche à risque lors d\'un don ultérieur non contrôlé.'
+        },
+        consequence: null
+      }
+    ]
+  }
+];
+
+let ccState = {
+  caseIdx: 0,
+  stepIdx: 0,
+  answered: false,
+  score: 0,
+  total: 0,
+  results: [] // {caseTitle, stepQ, correct}
+};
+let ccGeneratedCount = 0;
+
+function buildCaseCliniqueHtml(label) {
+  return `
+    <div class="block-label">${label}</div>
+    <div class="cc-wrap" id="cc-wrap">
+      <div class="cc-progress-bar" id="cc-progress-bar"></div>
+      <div id="cc-content"></div>
+    </div>
+  `;
+}
+
+function ccInit() {
+  ccState = { caseIdx: 0, stepIdx: 0, answered: false, score: 0, total: 0, results: [] };
+  ccRender();
+}
+
+function escapeHtml(value) {
+  return String(value || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function sanitizeGeneratedCase(rawCase) {
+  if (!rawCase || typeof rawCase !== 'object') throw new Error('Cas généré invalide.');
+  const safeTypes = ['normal', 'ok', 'warn', 'alert'];
+  const safeDifficulties = ['easy', 'medium', 'hard', 'expert'];
+  const labels = { easy: 'Facile', medium: 'Intermédiaire', hard: 'Avancé', expert: 'Expert' };
+  const difficulty = safeDifficulties.includes(rawCase.difficulty) ? rawCase.difficulty : 'medium';
+
+  const dossier = Array.isArray(rawCase.dossier) ? rawCase.dossier.slice(0, 8).map(row => ({
+    label: escapeHtml(row.label).slice(0, 42),
+    value: escapeHtml(row.value).slice(0, 140),
+    type: safeTypes.includes(row.type) ? row.type : 'normal'
+  })).filter(row => row.label && row.value) : [];
+
+  const steps = Array.isArray(rawCase.steps) ? rawCase.steps.slice(0, 3).map(step => {
+    const options = Array.isArray(step.options)
+      ? step.options.slice(0, 4).map(option => escapeHtml(option).slice(0, 260))
+      : [];
+    const correct = Number(step.correct);
+    const consequence = step.consequence && typeof step.consequence === 'object'
+      ? {
+          type: ['lysis', 'safe', 'warn'].includes(step.consequence.type) ? step.consequence.type : 'warn',
+          desc: escapeHtml(step.consequence.desc).slice(0, 620)
+        }
+      : null;
+
+    return {
+      question: escapeHtml(step.question).slice(0, 420),
+      options,
+      correct: Number.isInteger(correct) && correct >= 0 && correct < options.length ? correct : 0,
+      feedback: {
+        good: escapeHtml(step.feedback?.good).slice(0, 760),
+        bad: escapeHtml(step.feedback?.bad).slice(0, 760)
+      },
+      consequence: consequence?.desc ? consequence : null
+    };
+  }).filter(step => step.question && step.options.length === 4 && step.feedback.good && step.feedback.bad) : [];
+
+  if (dossier.length < 2 || steps.length < 2) throw new Error('Le cas généré est incomplet.');
+
+  ccGeneratedCount += 1;
+  const scenarioText = (rawCase.scenario || '').trim();
+  return {
+    id: CC_CASES.length + 1,
+    aiGenerated: true,
+    difficulty,
+    difficultyLabel: labels[difficulty],
+    title: escapeHtml(rawCase.title || `Cas généré ${ccGeneratedCount}`).slice(0, 100),
+    scenario: escapeHtml(scenarioText).slice(0, 1000),
+    dossier,
+    steps
+  };
+}
+
+function ccRender() {
+  const wrap = document.getElementById('cc-wrap');
+  if (!wrap) return;
+
+  const currentCase = CC_CASES[ccState.caseIdx];
+  const isAiPractice = !!currentCase?.aiGenerated;
+
+  // total steps across all cases
+  const totalSteps = isAiPractice
+    ? currentCase.steps.length
+    : CC_CASES.reduce((s, c) => s + c.steps.length, 0);
+  // steps done so far
+  let stepsDone = isAiPractice ? ccState.stepIdx : 0;
+  if (!isAiPractice) {
+    for (let i = 0; i < ccState.caseIdx; i++) stepsDone += CC_CASES[i].steps.length;
+    stepsDone += ccState.stepIdx;
+  }
+
+  // Progress bar — one segment per step
+  const bar = document.getElementById('cc-progress-bar');
+  if (bar) {
+    bar.innerHTML = Array.from({ length: totalSteps }, (_, i) =>
+      `<div class="cc-prog-step ${i < stepsDone ? 'done' : i === stepsDone ? 'active' : ''}"></div>`
+    ).join('');
+  }
+
+  // Score screen
+  if (ccState.caseIdx >= CC_CASES.length) {
+    ccRenderScore();
+    return;
+  }
+
+  const cas = CC_CASES[ccState.caseIdx];
+  const step = cas.steps[ccState.stepIdx];
+
+  const diffColors = { easy: 'easy', medium: 'medium', hard: 'hard', expert: 'expert' };
+
+  const dossierHtml = cas.dossier.map(row => `
+    <div class="cc-dossier-row ${row.type}">
+      <strong>${row.label}</strong>
+      <span>${row.value}</span>
+    </div>`).join('');
+
+  const optionsHtml = step.options.map((opt, i) =>
+    `<button class="cc-option" id="cc-opt-${i}" onclick="ccAnswer(${i})">${opt}</button>`
+  ).join('');
+
+  const isFirstStep = ccState.stepIdx === 0;
+  const caseStepLabel = `Cas ${cas.id} / ${CC_CASES.length} — Étape ${ccState.stepIdx + 1} / ${cas.steps.length}`;
+
+  document.getElementById('cc-content').innerHTML = `
+    <div class="cc-meta">
+      <div class="cc-case-num">0${cas.id}</div>
+      <div class="cc-meta-right">
+        <div class="cc-difficulty ${diffColors[cas.difficulty]}">${cas.difficultyLabel}</div>
+        <div class="cc-case-title">${cas.title}</div>
+      </div>
+    </div>
+
+    ${isFirstStep ? `
+    <div class="cc-scenario">${cas.scenario}</div>
+    <div class="cc-dossier">
+      <div class="cc-dossier-title">Dossier du don</div>
+      <div class="cc-dossier-grid">${dossierHtml}</div>
+    </div>
+    ` : ''}
+
+    <div class="cc-step-label">${caseStepLabel}</div>
+    <div class="cc-step-question">${step.question}</div>
+    <div class="cc-options">${optionsHtml}</div>
+    <div class="cc-feedback" id="cc-feedback"></div>
+    <div class="cc-consequence" id="cc-consequence"></div>
+    <button class="cc-next" id="cc-next" onclick="ccNext()">
+      ${ccState.stepIdx < cas.steps.length - 1 ? 'Étape suivante →' :
+        ccState.caseIdx < CC_CASES.length - 1 ? 'Cas suivant →' : 'Voir mon score →'}
+    </button>
+  `;
+}
+
+function ccAnswer(chosen) {
+  if (ccState.answered) return;
+  ccState.answered = true;
+
+  const cas = CC_CASES[ccState.caseIdx];
+  const step = cas.steps[ccState.stepIdx];
+  const isCorrect = chosen === step.correct;
+
+  if (isCorrect) ccState.score++;
+  ccState.total++;
+  ccState.results.push({
+    caseTitle: cas.title,
+    stepQ: step.question.substring(0, 60) + '…',
+    correct: isCorrect
+  });
+
+  // Style options
+  step.options.forEach((_, i) => {
+    const btn = document.getElementById(`cc-opt-${i}`);
+    if (!btn) return;
+    btn.disabled = true;
+    if (i === step.correct) btn.classList.add('correct');
+    else if (i === chosen && !isCorrect) btn.classList.add('wrong');
+    else btn.classList.add('revealed');
+  });
+
+  // Feedback
+  const fb = document.getElementById('cc-feedback');
+  if (fb) {
+    fb.innerHTML = isCorrect ? step.feedback.good : step.feedback.bad;
+    fb.className = `cc-feedback show ${isCorrect ? 'good' : 'bad'}`;
+  }
+
+  // Consequence visual
+  if (step.consequence) {
+    const cons = document.getElementById('cc-consequence');
+    if (cons) {
+      const type = step.consequence.type;
+      let visual = '';
+      if (type === 'lysis') {
+        visual = `
+          <div class="cc-cell-anim">
+            <div class="cc-cell safe">🔴</div><div class="cc-cell safe">🔴</div><div class="cc-cell safe">🔴</div>
+            <div class="cc-arrow">←</div>
+            <div class="cc-antibody">IgG anti-A</div>
+            <div class="cc-arrow">→</div>
+            <div class="cc-cell lysis">🔴</div><div class="cc-cell lysis" style="animation-delay:0.3s">🔴</div><div class="cc-cell lysis" style="animation-delay:0.6s">🔴</div>
+          </div>`;
+      } else if (type === 'safe') {
+        visual = `
+          <div class="cc-cell-anim">
+            <div class="cc-cell safe">🔴</div><div class="cc-cell safe" style="animation-delay:0.2s">🔴</div><div class="cc-cell safe" style="animation-delay:0.4s">🔴</div>
+          <div class="cc-arrow" style="color:var(--clinical-green);margin:0 8px">✓ intacts</div>
+            <div class="cc-cell safe" style="animation-delay:0.1s">🔴</div><div class="cc-cell safe" style="animation-delay:0.3s">🔴</div><div class="cc-cell safe" style="animation-delay:0.5s">🔴</div>
+          </div>`;
+      } else if (type === 'warn') {
+        visual = `
+          <div class="cc-cell-anim">
+            <div class="cc-cell safe">🔴</div><div class="cc-cell safe">🔴</div>
+            <div class="cc-arrow" style="color:var(--gold);margin:0 8px">⚡ surveillance</div>
+            <div class="cc-antibody" style="color:var(--gold)">titre ↑</div>
+          </div>`;
+      }
+      cons.innerHTML = `
+        <div class="cc-consequence-label">Conséquence clinique</div>
+        ${visual}
+        <div class="cc-consequence-desc">${step.consequence.desc}</div>`;
+      cons.classList.add('show');
+    }
+  }
+
+  // Show next button
+  const nxt = document.getElementById('cc-next');
+  if (nxt) nxt.classList.add('show');
+}
+
+function ccNext() {
+  const cas = CC_CASES[ccState.caseIdx];
+  ccState.answered = false;
+
+  if (ccState.stepIdx < cas.steps.length - 1) {
+    ccState.stepIdx++;
+  } else {
+    ccState.caseIdx++;
+    ccState.stepIdx = 0;
+  }
+  ccRender();
+
+  // re-apply glossary to new content
+  const content = document.getElementById('cc-content');
+  if (content) {
+    content.removeAttribute('data-glossary-applied');
+    if (typeof applyGlossary === 'function') applyGlossary(content);
+  }
+}
+
+function ccRenderScore() {
+  const pct = ccState.total > 0 ? Math.round((ccState.score / ccState.total) * 100) : 0;
+  let stars = pct >= 90 ? '★★★★★' : pct >= 75 ? '★★★★☆' : pct >= 60 ? '★★★☆☆' : pct >= 40 ? '★★☆☆☆' : '★☆☆☆☆';
+  let msg = pct >= 90
+    ? 'Remarquable. Vous maîtrisez la chaîne transfusionnelle et la gestion des hémolysines avec une précision clinique de haut niveau.'
+    : pct >= 75
+    ? 'Très bon résultat. Vous comprenez les enjeux clés. Revoyez les cas où la nuance entre seuil formel et contexte clinique a joué.'
+    : pct >= 60
+    ? 'Résultat correct. Renforcez votre compréhension des cas borderline et des incompatibilités Rhésus — des pièges classiques en clinique.'
+    : 'Des lacunes importantes sont à combler. Revisitez les modules 4 et 5 (immuno-hématologie et qualification) avant de réessayer.';
+
+  const breakdown = ccState.results.map((r, i) => `
+    <div class="cc-score-item ${r.correct ? 'correct-item' : 'wrong-item'}">
+      <span class="cc-score-item-icon">${r.correct ? '✓' : '✗'}</span>
+      ${r.stepQ}
+    </div>`).join('');
+
+  document.getElementById('cc-content').innerHTML = `
+    <div class="cc-score-screen">
+      <div class="cc-score-ring">
+        <div>
+          <div class="cc-score-num">${ccState.score}</div>
+          <div class="cc-score-denom">/ ${ccState.total}</div>
+        </div>
+      </div>
+      <div class="cc-score-stars">${stars}</div>
+      <div class="cc-score-title">Score final — ${pct}%</div>
+      <div class="cc-score-msg">${msg}</div>
+      <div class="cc-score-breakdown">${breakdown}</div>
+      <button class="cc-restart" id="cc-ai-generate-btn" onclick="ccGenerateAiCase()">Générer un nouveau cas clinique</button>
+      <div class="cc-ai-status" id="cc-ai-status"></div>
+    </div>`;
+}
+
+async function ccGenerateAiCase() {
+  const btn = document.getElementById('cc-ai-generate-btn');
+  const status = document.getElementById('cc-ai-status');
+  if (!btn || btn.disabled) return;
+
+  btn.disabled = true;
+  btn.classList.add('generating');
+  btn.innerHTML = 'Génération du cas<span class="cc-ai-dots"><span></span><span></span><span></span></span>';
+  if (status) {
+    status.classList.remove('error');
+    status.textContent = 'Dr. HémoSafe prépare un dossier inédit...';
+  }
+
+  try {
+    const response = await fetch('/api/case', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        previousTitles: CC_CASES.map(c => c.title.replace(/<[^>]+>/g, ''))
+      })
+    });
+
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(data?.error || `Génération impossible (${response.status}).`);
+    }
+
+    const generatedCase = sanitizeGeneratedCase(data.case);
+    CC_CASES.push(generatedCase);
+    ccState = {
+      caseIdx: CC_CASES.length - 1,
+      stepIdx: 0,
+      answered: false,
+      score: 0,
+      total: 0,
+      results: []
+    };
+    ccRender();
+
+    const content = document.getElementById('cc-content');
+    if (content) {
+      content.removeAttribute('data-glossary-applied');
+      if (typeof applyGlossary === 'function') applyGlossary(content);
+    }
+  } catch (err) {
+    btn.disabled = false;
+    btn.classList.remove('generating');
+    btn.textContent = 'Générer un nouveau cas clinique';
+    if (status) {
+      status.classList.add('error');
+      status.textContent = err.message || 'Impossible de générer un nouveau cas pour le moment.';
+    }
+  }
+}
+
+function showCaseResult(isCorrect) {
+  // legacy stub — replaced by ccAnswer
+}
+
+function initCasClinique() {
+  const wrap = document.getElementById('cc-wrap');
+  if (wrap) ccInit();
+}
+
+const HEMO_TITER_STEPS = [0, 2, 4, 8, 16, 32, 64, 128, 256, 512];
+const hemoState = { donor: 'O', recipient: 'A', titerA: 0, titerB: 0 };
+
+const COMPAT_GROUPS = ['O', 'A', 'B', 'AB'];
+const COMPAT_DONOR_AG = { O: [], A: ['A'], B: ['B'], AB: ['A', 'B'] };
+const COMPAT_RECIPIENT_AB = { O: ['A', 'B'], A: ['B'], B: ['A'], AB: [] };
+const COMPAT_DONOR_AB = { O: ['A', 'B'], A: ['B'], B: ['A'], AB: [] };
+const compatState = { donor: 'O', recipient: 'A', product: 'plasma' };
+const COMPAT_PRODUCT_LABELS = { cgr: 'Concentrés de globules rouges (CGR)', plasma: 'Plasma / sérum', whole: 'Sang total' };
+
+function buildHemolysinSimHtml(label) {
+  const groups = ['O', 'A', 'B', 'AB'];
+  const recipients = ['A', 'B', 'AB'];
+  return `
+    <div class="block-label">${label}</div>
+    <div class="hemo-sim" id="hemolysin-simulator">
+      <div class="hemo-sim-header">
+        <h3>Détecteur d'hémolysines — démonstration du mémoire</h3>
+        <p>Saisissez le groupe du donneur et les titres des anticorps anti-A / anti-B. L'application classe le donneur en temps réel et visualise ce qui se passe au contact des hématies d'un receveur non-O.</p>
+      </div>
+      <div class="hemo-sim-body">
+        <div class="hemo-controls">
+          <div class="hemo-field">
+            <label>Groupe sanguin du donneur</label>
+            <div class="hemo-group-btns" id="hemo-donor-group">
+              ${groups.map(g => `<button type="button" class="hemo-group-btn${g === 'O' ? ' active' : ''}" data-group="${g}">${g}</button>`).join('')}
+            </div>
+          </div>
+          <div class="hemo-field">
+            <label>Titre anti-A (épreuve de Coombs / hémolysines)</label>
+            <div class="hemo-slider-row">
+              <input type="range" id="hemo-titer-a" min="0" max="9" value="0" step="1">
+              <span class="hemo-titer-val neg" id="hemo-titer-a-display">Négatif</span>
+            </div>
+          </div>
+          <div class="hemo-field">
+            <label>Titre anti-B</label>
+            <div class="hemo-slider-row">
+              <input type="range" id="hemo-titer-b" min="0" max="9" value="0" step="1">
+              <span class="hemo-titer-val neg" id="hemo-titer-b-display">Négatif</span>
+            </div>
+          </div>
+          <div class="hemo-field">
+            <label>Scénarios de démonstration</label>
+            <div class="hemo-presets">
+              <button type="button" class="hemo-preset-btn" data-preset="safe">O sécurisé (1:16)</button>
+              <button type="button" class="hemo-preset-btn" data-preset="danger">O dangereux (1:256 → A)</button>
+              <button type="button" class="hemo-preset-btn" data-preset="ab">O hémolyseur → AB</button>
+            </div>
+          </div>
+          <div class="hemo-field hemo-recipient-row">
+            <label>Receveur simulé (hématies cibles)</label>
+            <div class="hemo-group-btns" id="hemo-recipient-group">
+              ${recipients.map(g => `<button type="button" class="hemo-group-btn${g === 'A' ? ' active' : ''}" data-group="${g}">${g}</button>`).join('')}
+            </div>
+          </div>
+          <div class="hemo-verdict safe" id="hemo-verdict">
+            <div class="hemo-verdict-label">Verdict immuno-hématologique</div>
+            <div class="hemo-verdict-title" id="hemo-verdict-title">Donneur O — sécurisé</div>
+            <div class="hemo-verdict-detail" id="hemo-verdict-detail"></div>
+          </div>
+        </div>
+        <div class="hemo-visual">
+          <div class="hemo-visual-label">Vue microscopique — réaction in vitro à 37 °C</div>
+          <div class="hemo-microscope" id="hemo-microscope"></div>
+          <div class="hemo-legend">
+            <span><i style="background:#e2636d"></i> Hématie receveur</span>
+            <span><i style="background:#bd9550"></i> Anticorps IgG donneur</span>
+            <span><i style="background:#b43a43;opacity:0.6"></i> Hémoglobine libérée</span>
+          </div>
+          <div class="hemo-thesis" id="hemo-thesis-note">Thèse du mémoire : un donneur O « hémolyseur » n'est pas un donneur universel — les IgG du plasma peuvent détruire les hématies A, B ou AB du receveur.</div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function buildCompatMatrixHtml(label) {
+  const headerRow = COMPAT_GROUPS.map(g => `<th class="recipient-col">${g}</th>`).join('');
+  const bodyRows = COMPAT_GROUPS.map(donor => {
+    const cells = COMPAT_GROUPS.map(r =>
+      `<td><button type="button" class="compat-cell" data-donor="${donor}" data-recipient="${r}" aria-label="Donneur ${donor}, receveur ${r}">·</button></td>`
+    ).join('');
+    return `<tr><th class="compat-row-label">${donor}</th>${cells}</tr>`;
+  }).join('');
+  return `
+    <div class="block-label">${label}</div>
+    <div class="compat-wrap" id="compat-matrix">
+      <div class="compat-header">
+        <h3>Matrice donneur × receveur</h3>
+        <p>Cliquez une case pour voir ce qui est compatible ou dangereux selon le produit transfusé. Les cases marquées ★ illustrent le risque <strong>hémolysines</strong> propre au donneur O vis-à-vis des receveurs non-O.</p>
+      </div>
+      <div class="compat-body">
+        <div class="compat-grid-panel">
+          <div class="compat-product-tabs" id="compat-product-tabs">
+            <button type="button" class="compat-tab" data-product="cgr">CGR</button>
+            <button type="button" class="compat-tab active" data-product="plasma">Plasma</button>
+            <button type="button" class="compat-tab" data-product="whole">Sang total</button>
+          </div>
+          <div class="compat-table-wrap">
+            <table class="compat-table" role="grid" aria-label="Matrice de compatibilité ABO">
+              <thead>
+                <tr>
+                  <th class="corner" rowspan="2"></th>
+                  <th colspan="4" class="recipient-label">Receveur →</th>
+                </tr>
+                <tr>${headerRow}</tr>
+              </thead>
+              <tbody>
+                <tr><th colspan="5" style="text-align:left;padding-left:44px;font-size:0.58rem;color:var(--gold-dim)">Donneur ↓</th></tr>
+                ${bodyRows}
+              </tbody>
+            </table>
+          </div>
+          <div class="compat-legend">
+            <span><i class="ok"></i> Compatible</span>
+            <span><i class="bad"></i> Incompatible</span>
+            <span><i class="hemo"></i> Risque hémolysines (O → non-O)</span>
+          </div>
+        </div>
+        <div class="compat-detail-panel hemo" id="compat-detail-panel">
+          <div class="compat-detail-badge">Analyse de la combinaison</div>
+          <div class="compat-detail-product" id="compat-detail-product">Plasma / sérum</div>
+          <div class="compat-detail-title" id="compat-detail-title">—</div>
+          <div class="compat-detail-body" id="compat-detail-body"></div>
+          <div class="compat-hemo-callout" id="compat-hemo-callout"></div>
+          <div class="compat-risks" id="compat-risks"></div>
+          <div class="compat-link-sim" id="compat-link-sim" role="button" tabindex="0">↗ Tester les titres d'hémolysines dans le simulateur</div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function formatTiter(val) {
+  if (!val) return { text: 'Négatif', neg: true };
+  return { text: '1:' + val, neg: false };
+}
+
+function relevantTiterForRecipient(recipient, titerA, titerB) {
+  if (recipient === 'A') return titerA;
+  if (recipient === 'B') return titerB;
+  return Math.max(titerA, titerB);
+}
+
+function evaluateHemolysin(donor, recipient, titerA, titerB) {
+  if (donor !== 'O') {
+    return {
+      level: 'na',
+      title: 'Recherche non pertinente',
+      detail: 'La recherche systématique des hémolysines concerne surtout les donneurs de groupe O. Ce donneur ' + donor + ' n\'est pas évalué sur ce critère dans la simulation.',
+      thesis: 'Les anticorps anti-A/anti-B du donneur O sont au cœur du risque hémolyseur — pas ceux des groupes A, B ou AB.',
+      lysing: false,
+      antibodyLevel: 0
+    };
+  }
+
+  const titer = relevantTiterForRecipient(recipient, titerA, titerB);
+  const hasAntiA = recipient === 'A' || recipient === 'AB';
+  const hasAntiB = recipient === 'B' || recipient === 'AB';
+  const activeA = hasAntiA && titerA > 0;
+  const activeB = hasAntiB && titerB > 0;
+
+  if (!activeA && !activeB) {
+    return {
+      level: 'safe',
+      title: 'Donneur O — sécurisé',
+      detail: 'Aucun anticorps actif contre les antigènes du receveur ' + recipient + '. Pas d\'hémolyse attendue à 37 °C.',
+      thesis: 'Titres négatifs ou incompatibles avec le receveur : le plasma O peut être utilisé selon les protocoles locaux.',
+      lysing: false,
+      antibodyLevel: 0
+    };
+  }
+
+  if (titer >= 128) {
+    return {
+      level: 'danger',
+      title: 'Donneur O — DANGEREUX',
+      detail: 'Titre ' + (titer >= 256 ? '≥ 1:256' : '≥ 1:128') + ' contre le receveur ' + recipient + '. Hémolyse à 37 °C — IgG fixant le complément. Poche à écarter pour transfusion universelle ; risque d\'accident hémolytique intravasculaire.',
+      thesis: 'C\'est la conclusion du mémoire : ce donneur O n\'est PAS un donneur universel. Son plasma détruit les hématies ' + recipient + ' du receveur.',
+      lysing: true,
+      antibodyLevel: Math.min(1, titer / 128)
+    };
+  }
+
+  if (titer >= 64) {
+    return {
+      level: 'warn',
+      title: 'Donneur O — à risque',
+      detail: 'Titre 1:' + titer + ' — zone grise. Hémolyse possible selon température et complément. Contrôle biologique et avis spécialisé requis avant utilisation.',
+      thesis: 'Entre 1:64 et 1:127, la décision dépend du protocole de l\'établissement — la mémoire insiste sur la prudence systématique.',
+      lysing: true,
+      antibodyLevel: 0.55
+    };
+  }
+
+  if (titer >= 32) {
+    return {
+      level: 'warn',
+      title: 'Donneur O — surveillance',
+      detail: 'Titre 1:' + titer + ' — réaction modérée possible. IgM prédominants possibles ; risque moindre d\'hémolyse intravasculaire mais suivi recommandé.',
+      thesis: 'Les titres intermédiaires rappellent que le « donneur universel » est un mythe immunologique dès qu\'apparaissent des IgG hémolysantes.',
+      lysing: false,
+      antibodyLevel: 0.25
+    };
+  }
+
+  return {
+    level: 'safe',
+    title: 'Donneur O — sécurisé',
+    detail: 'Titre 1:' + titer + ' — trop faible pour une hémolyse significative à 37 °C vis-à-vis du receveur ' + recipient + '.',
+    thesis: 'Un O non hémolyseur reste compatible pour les CGR ; le plasma reste soumis aux règles ABO classiques.',
+    lysing: false,
+    antibodyLevel: 0.08
+  };
+}
+
+function renderHemolysinMicroscope(recipient, result) {
+  const showA = recipient === 'A' || recipient === 'AB';
+  const showB = recipient === 'B' || recipient === 'AB';
+  const lysing = result.lysing;
+  const abCount = Math.floor(4 + result.antibodyLevel * 10);
+
+  let rbcCells = '';
+  const positions = [
+    [120, 95], [200, 130], [280, 88], [160, 175], [250, 200], [320, 150]
+  ];
+  positions.forEach(([cx, cy], i) => {
+    const antigenA = showA ? `<text x="${cx + 14}" y="${cy - 12}" fill="#bd9550" font-size="11" font-family="Source Sans 3,Arial,sans-serif" opacity="0.9">A</text>` : '';
+    const antigenB = showB ? `<text x="${cx - 20}" y="${cy - 8}" fill="#2f9462" font-size="11" font-family="Source Sans 3,Arial,sans-serif" opacity="0.9">B</text>` : '';
+    rbcCells += `
+      <g class="rbc-cell${lysing ? ' lysing' : ''}" style="animation-delay:${i * 0.15}s">
+        <ellipse cx="${cx}" cy="${cy}" rx="28" ry="16" fill="#e2636d" stroke="#b43a43" stroke-width="1.2" opacity="0.92"/>
+        <ellipse cx="${cx - 6}" cy="${cy - 3}" rx="10" ry="5" fill="rgba(255,255,255,0.32)"/>
+        ${antigenA}${antigenB}
+      </g>
+    `;
+    if (lysing) {
+      rbcCells += `<circle class="hb-cloud" cx="${cx}" cy="${cy}" r="4" fill="#b43a43" opacity="0.46" style="animation: hb-spill 1.4s ease forwards ${0.3 + i * 0.1}s"/>`;
+    }
+  });
+
+  let antibodies = '';
+  if (result.antibodyLevel > 0 && hemoState.donor === 'O') {
+    for (let i = 0; i < abCount; i++) {
+      const ax = 60 + (i % 5) * 70 + (i % 3) * 8;
+      const ay = 40 + Math.floor(i / 5) * 55;
+      antibodies += `
+        <g class="ab-mol" transform="translate(${ax},${ay})" style="animation-delay:${(i % 4) * 0.2}s">
+          <line x1="8" y1="22" x2="8" y2="8" stroke="#bd9550" stroke-width="2"/>
+          <path d="M0 8 Q8 0 16 8 Q8 14 0 8" fill="none" stroke="#bd9550" stroke-width="2"/>
+          <path d="M4 8 Q8 2 12 8" fill="none" stroke="#bd9550" stroke-width="1.5" opacity="0.7"/>
+        </g>
+      `;
+    }
+  }
+
+  const plasmaClass = lysing ? 'plasma-danger' : 'plasma-safe';
+
+  return `
+    <svg viewBox="0 0 400 260" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+      <defs>
+        <radialGradient id="plasmaGradSafe" cx="50%" cy="40%" r="70%">
+          <stop offset="0%" stop-color="#fffdfb"/>
+          <stop offset="100%" stop-color="#ffe7e9"/>
+        </radialGradient>
+        <radialGradient id="plasmaGradDanger" cx="50%" cy="40%" r="70%">
+          <stop offset="0%" stop-color="#fff1ef"/>
+          <stop offset="100%" stop-color="#ffd9dd"/>
+        </radialGradient>
+      </defs>
+      <rect width="400" height="260" class="${plasmaClass}" rx="4"/>
+      <text x="200" y="24" text-anchor="middle" fill="#a88f94" font-size="10" letter-spacing="2" font-family="Source Sans 3,Arial,sans-serif">PLASMA DONNEUR O · 37°C</text>
+      ${antibodies}
+      ${rbcCells}
+      ${lysing ? '<text x="200" y="245" text-anchor="middle" fill="#b43a43" font-size="11" font-family="Noto Serif,serif" font-style="italic">Hémolyse intravasculaire — libération d\'hémoglobine</text>' : '<text x="200" y="245" text-anchor="middle" fill="#6f5b5f" font-size="11" font-family="Noto Serif,serif" font-style="italic">Hématies intactes — pas de lyse</text>'}
+    </svg>
+  `;
+}
+
+function updateHemolysinUI() {
+  const dispA = document.getElementById('hemo-titer-a-display');
+  if (!dispA) return;
+  const fmtA = formatTiter(hemoState.titerA), fmtB = formatTiter(hemoState.titerB);
+  dispA.textContent = fmtA.text; dispA.className = 'hemo-titer-val' + (fmtA.neg ? ' neg' : '');
+  document.getElementById('hemo-titer-b-display').textContent = fmtB.text;
+  document.getElementById('hemo-titer-b-display').className = 'hemo-titer-val' + (fmtB.neg ? ' neg' : '');
+  const result = evaluateHemolysin(hemoState.donor, hemoState.recipient, hemoState.titerA, hemoState.titerB);
+  document.getElementById('hemo-verdict').className = 'hemo-verdict ' + result.level;
+  document.getElementById('hemo-verdict-title').textContent = result.title;
+  document.getElementById('hemo-verdict-detail').textContent = result.detail;
+  document.getElementById('hemo-thesis-note').textContent = result.thesis;
+  document.getElementById('hemo-microscope').innerHTML = renderHemolysinMicroscope(hemoState.recipient, result);
+  refreshGlossaryIn(['hemo-verdict-detail', 'hemo-verdict-title', 'hemo-thesis-note']);
+}
+
+function titerToSliderIndex(titer) {
+  const i = HEMO_TITER_STEPS.indexOf(titer);
+  return i === -1 ? 0 : i;
+}
+
+function syncHemolysinControlsFromState() {
+  document.querySelectorAll('#hemo-donor-group .hemo-group-btn').forEach(b => b.classList.toggle('active', b.dataset.group === hemoState.donor));
+  document.querySelectorAll('#hemo-recipient-group .hemo-group-btn').forEach(b => b.classList.toggle('active', b.dataset.group === hemoState.recipient));
+  document.getElementById('hemo-titer-a').value = titerToSliderIndex(hemoState.titerA);
+  document.getElementById('hemo-titer-b').value = titerToSliderIndex(hemoState.titerB);
+}
+
+function initHemolysinSimulator() {
+  hemoState.donor = 'O';
+  hemoState.recipient = 'A';
+  hemoState.titerA = 0;
+  hemoState.titerB = 0;
+
+  function bindGroupButtons(containerId, key) {
+    document.querySelectorAll('#' + containerId + ' .hemo-group-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#' + containerId + ' .hemo-group-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        hemoState[key] = btn.dataset.group;
+        updateHemolysinUI();
+      });
+    });
+  }
+
+  bindGroupButtons('hemo-donor-group', 'donor');
+  bindGroupButtons('hemo-recipient-group', 'recipient');
+
+  const sliderA = document.getElementById('hemo-titer-a');
+  const sliderB = document.getElementById('hemo-titer-b');
+
+  sliderA.addEventListener('input', () => {
+    hemoState.titerA = HEMO_TITER_STEPS[+sliderA.value];
+    updateHemolysinUI();
+  });
+  sliderB.addEventListener('input', () => {
+    hemoState.titerB = HEMO_TITER_STEPS[+sliderB.value];
+    updateHemolysinUI();
+  });
+
+  document.querySelectorAll('.hemo-preset-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const presets = {
+        safe: { donor: 'O', recipient: 'A', titerA: 16, titerB: 0 },
+        danger: { donor: 'O', recipient: 'A', titerA: 256, titerB: 0 },
+        ab: { donor: 'O', recipient: 'AB', titerA: 128, titerB: 128 }
+      };
+      Object.assign(hemoState, presets[btn.dataset.preset]);
+      syncHemolysinControlsFromState();
+      updateHemolysinUI();
+    });
+  });
+
+  updateHemolysinUI();
+}
+
+function cgrCompatible(d, r) { return !COMPAT_DONOR_AG[d].some(ag => COMPAT_RECIPIENT_AB[r].includes(ag)); }
+function plasmaCompatible(d, r) { return !COMPAT_DONOR_AB[d].some(ab => COMPAT_DONOR_AG[r].includes(ab)); }
+function wholeBloodCompatible(d, r) { return cgrCompatible(d, r) && plasmaCompatible(d, r); }
+function isHemolysinCell(d, r, product) {
+  if (d !== 'O' || r === 'O') return false;
+  if (product === 'plasma') return !plasmaCompatible(d, r);
+  if (product === 'whole') return !wholeBloodCompatible(d, r);
+  return false;
+}
+function getCompatCellStatus(d, r, product) {
+  const hemo = isHemolysinCell(d, r, product);
+  let ok = product === 'cgr' ? cgrCompatible(d, r) : product === 'plasma' ? plasmaCompatible(d, r) : wholeBloodCompatible(d, r);
+  if (ok) return 'ok';
+  if (hemo) return 'hemo';
+  return 'bad';
+}
+
+function getCompatExplanation(donor, recipient, product) {
+  const cgrOk = cgrCompatible(donor, recipient);
+  const plasmaOk = plasmaCompatible(donor, recipient);
+  const wholeOk = wholeBloodCompatible(donor, recipient);
+  const hemo = isHemolysinCell(donor, recipient, product);
+  const dAb = COMPAT_DONOR_AB[donor];
+  const rAg = COMPAT_DONOR_AG[recipient];
+  const dAg = COMPAT_DONOR_AG[donor];
+  const rAb = COMPAT_RECIPIENT_AB[recipient];
+
+  let ok = product === 'cgr' ? cgrOk : product === 'plasma' ? plasmaOk : wholeOk;
+  let title, body, risks = [], hemoText = '';
+  const pair = '<strong>' + donor + '</strong> → <strong>' + recipient + '</strong>';
+
+  if (product === 'cgr') {
+    if (cgrOk) {
+      title = 'Compatible — CGR';
+      body = pair + ' : les globules rouges du donneur ne portent pas d\'antigène A/B ciblé par les anticorps du receveur. Transfusion de CGR possible après contrôles habituels (Rh, RAI, compatibilité croisée).';
+      if (donor === 'O' && recipient !== 'O') {
+        risks.push({ danger: false, text: 'Le CGR O est souvent compatible — mais le plasma résiduel dans la poche peut encore poser problème si le donneur est hémolyseur.' });
+      }
+    } else {
+      title = 'Incompatible — CGR';
+      body = pair + ' : le receveur possède des anticorps naturels (' + rAb.map(a => 'anti-' + a).join(', ') + ') qui agglutinent les hématies du donneur porteuses de ' + dAg.map(a => 'antigène ' + a).join(' et ') + '. Risque d\'<strong>accident hémolytique aigu</strong>.';
+      risks.push({ danger: true, text: 'Ne jamais transfuser ces CGR — réaction immédiate possible (fièvre, douleurs, hémoglobinurie, choc).' });
+    }
+  } else if (product === 'plasma') {
+    if (plasmaOk) {
+      title = 'Compatible — plasma';
+      body = pair + ' : le plasma du donneur ne contient pas d\'anticorps dirigés contre les antigènes A/B du receveur.';
+    } else {
+      title = hemo ? 'Incompatible — risque hémolysines ★' : 'Incompatible — plasma';
+      const abs = dAb.filter(ab => rAg.includes(ab));
+      body = pair + ' : le plasma du donneur contient ' + abs.map(a => '<strong>anti-' + a + '</strong>').join(' et ') + ', qui attaquent les hématies du receveur ' + recipient + '.';
+      risks.push({ danger: true, text: 'Risque d\'hémolyse du receveur si son sang entre en contact avec ce plasma (transfusion de plasma, PFC, ou sang total).' });
+      if (hemo) {
+        hemoText = 'C\'est le cœur du mémoire : chez le donneur <strong>O</strong>, des anti-A/anti-B de type <strong>IgG hémolysantes</strong> (titrées par la recherche d\'hémolysines) peuvent provoquer une hémolyse intravasculaire chez ce receveur ' + recipient + '. Un O « universel » pour le plasma est un mythe dès qu\'il est hémolyseur.';
+      }
+    }
+  } else {
+    if (wholeOk) {
+      title = 'Compatible — sang total';
+      body = pair + ' : compatibilité globulaire et plasmatique réunies. Utilisation possible selon indication et protocole.';
+    } else {
+      title = hemo ? 'Incompatible — sang total (hémolysines) ★' : 'Incompatible — sang total';
+      body = pair + ' : le sang total transfère à la fois les <strong>hématies</strong> et le <strong>plasma</strong>. ';
+      if (!cgrOk && !plasmaOk) {
+        body += 'Double incompatibilité : antigènes du donneur (' + (dAg.length ? dAg.join(', ') : '—') + ') et anticorps du donneur (' + (dAb.length ? dAb.map(a => 'anti-' + a).join(', ') : '—') + ') contre le receveur.';
+      } else if (!cgrOk) {
+        body += 'Incompatibilité <strong>globulaire</strong> : le receveur détruirait les GR du donneur.';
+      } else {
+        body += 'Incompatibilité <strong>plasmatique</strong> : le plasma du donneur détruirait les GR du receveur — typique du donneur O vers receveur ' + recipient + '.';
+      }
+      risks.push({ danger: true, text: 'Sang total interdit — rechercher un produit dérivé adapté (CGR seuls si compatibles, plasma AB, etc.).' });
+      if (hemo) {
+        hemoText = 'Pour O → ' + recipient + ', les CGR peuvent sembler « universels » en laboratoire, mais le <strong>sang total</strong> et le <strong>plasma O hémolyseur</strong> restent dangereux : d\'où la recherche systématique des hémolysines chez les donneurs O.';
+      }
+    }
+  }
+
+  return { ok, hemo, title, body, risks, hemoText, productLabel: COMPAT_PRODUCT_LABELS[product] };
+}
+
+function getCompatCellSymbol(status) {
+  if (status === 'ok') return '✓';
+  if (status === 'hemo') return '✗';
+  return '✗';
+}
+
+function updateCompatMatrixUI() {
+  const panel = document.getElementById('compat-detail-panel');
+  if (!panel) return;
+  const { donor, recipient, product } = compatState;
+  const status = getCompatCellStatus(donor, recipient, product);
+  const info = getCompatExplanation(donor, recipient, product);
+  document.querySelectorAll('.compat-cell').forEach(cell => {
+    const d = cell.dataset.donor;
+    const r = cell.dataset.recipient;
+    const st = getCompatCellStatus(d, r, product);
+    cell.className = 'compat-cell ' + st + (d === donor && r === recipient ? ' selected' : '');
+    cell.textContent = getCompatCellSymbol(st);
+    cell.setAttribute('aria-pressed', d === donor && r === recipient ? 'true' : 'false');
+  });
+  document.querySelectorAll('.compat-tab').forEach(t => t.classList.toggle('active', t.dataset.product === product));
+  panel.className = 'compat-detail-panel ' + status + (info.hemoText ? ' show-hemo' : '');
+  document.getElementById('compat-detail-product').textContent = info.productLabel;
+  document.getElementById('compat-detail-title').textContent = info.title;
+  document.getElementById('compat-detail-body').innerHTML = info.body;
+  document.getElementById('compat-hemo-callout').innerHTML = info.hemoText || '';
+  document.getElementById('compat-risks').innerHTML = info.risks.map(r => `<div class="compat-risk-item${r.danger?' danger':''}">${r.text}</div>`).join('');
+  refreshGlossaryIn(['compat-detail-title', 'compat-detail-body', 'compat-hemo-callout', 'compat-risks']);
+}
+
+function initCompatMatrix() {
+  compatState.donor = 'O';
+  compatState.recipient = 'A';
+  compatState.product = 'plasma';
+
+  document.querySelectorAll('.compat-cell').forEach(cell => {
+    cell.addEventListener('click', () => {
+      compatState.donor = cell.dataset.donor;
+      compatState.recipient = cell.dataset.recipient;
+      updateCompatMatrixUI();
+    });
+  });
+
+  document.querySelectorAll('.compat-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      compatState.product = tab.dataset.product;
+      updateCompatMatrixUI();
+    });
+  });
+
+  const linkSim = document.getElementById('compat-link-sim');
+  if (linkSim) {
+    const scrollToSim = () => {
+      const sim = document.getElementById('hemolysin-simulator');
+      if (sim) {
+        sim.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        hemoState.donor = compatState.donor;
+        hemoState.recipient = compatState.recipient;
+        syncHemolysinControlsFromState();
+        updateHemolysinUI();
+      }
+    };
+    linkSim.addEventListener('click', scrollToSim);
+    linkSim.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); scrollToSim(); } });
+  }
+
+  updateCompatMatrixUI();
+}
+
+function toggleAccordion(header) {
+  const body = header.nextElementSibling;
+  const isOpen = body.classList.contains('open');
+  document.querySelectorAll('.sub-body.open').forEach(b => { b.classList.remove('open'); b.previousElementSibling.classList.remove('open'); });
+  if (!isOpen) { body.classList.add('open'); header.classList.add('open'); }
+}
+
+const GLOSSARY = {
+  hemolysine: {
+    title: 'Hémolysine',
+    definition: 'Anticorps présent dans le <strong>plasma</strong>, capable de <strong>détruire les globules rouges</strong> (hémolyse) à température physiologique (37 °C). Chez le donneur O, les hémolysines anti-A et/ou anti-B de classe <strong>IgG</strong> peuvent provoquer un accident grave chez un receveur non-O.',
+    related: ['hemolyse-intravasculaire', 'igg', 'titre', 'coombs']
+  },
+  agglutinine: {
+    title: 'Agglutinine',
+    definition: '<strong>Anticorps</strong> qui provoque l\'<strong>agglutination</strong> (regroupement) des globules rouges porteurs de l\'antigène correspondant. Les agglutinines anti-A et anti-B sont naturelles ; les <strong>agglutinines irrégulières</strong> sont acquises.',
+    related: ['rai', 'antigene', 'anticorps']
+  },
+  rai: {
+    title: 'RAI (Recherche d\'Agglutinines Irrégulières)',
+    definition: 'Examen permettant de détecter des <strong>anticorps irréguliers</strong> (anti-Kell, anti-Duffy, anti-Kidd, etc.) dans le sérum. Indispensable avant transfusion pour éviter une incompatibilité hors système ABO.',
+    related: ['agglutinine', 'cross-match', 'allo-immunisation']
+  },
+  'hemolyse-intravasculaire': {
+    title: 'Hémolyse intravasculaire',
+    definition: 'Destruction des <strong>globules rouges dans les vaisseaux sanguins</strong>, avec libération d\'<strong>hémoglobine</strong> dans le plasma. Forme la plus grave de l\'accident hémolytique transfusionnel, notamment lorsque des IgG fixent le complément.',
+    related: ['hemolysine', 'accident-hemolytique', 'igg', 'complement']
+  },
+  hemolyse: {
+    title: 'Hémolyse',
+    definition: 'Destruction des <strong>globules rouges</strong>. Peut être visible dans la poche (hémolyse de conservation) ou survenir chez le receveur par incompatibilité immunologique.',
+    related: ['hemolyse-intravasculaire', 'hemolysine']
+  },
+  'immuno-hematologie': {
+    title: 'Immuno-hématologie',
+    definition: 'Branche de l\'hématologie étudiant les <strong>groupes sanguins</strong>, les <strong>anticorps</strong> dirigés contre les antigènes des globules rouges et la <strong>compatibilité transfusionnelle</strong>.',
+    related: ['groupage-abo', 'rai', 'cross-match']
+  },
+  'groupage-abo': {
+    title: 'Groupage ABO',
+    definition: 'Détermination du groupe sanguin (A, B, AB ou O) par <strong>épreuve globulaire</strong> (sérum du laboratoire sur hématies du sujet) et <strong>épreuve sérique</strong> (sérum du sujet sur hématies-tests). Les deux épreuves doivent concorder.',
+    related: ['antigene', 'agglutinine', 'immuno-hematologie']
+  },
+  rhesus: {
+    title: 'Rhésus (D)',
+    definition: 'Système antigénique où la présence de l\'<strong>antigène D</strong> définit le statut Rh positif. Une transfusion Rh+ à un receveur Rh− peut induire une <strong>allo-immunisation</strong> anti-D.',
+    related: ['allo-immunisation', 'weak-d', 'antigene']
+  },
+  antigene: {
+    title: 'Antigène',
+    definition: 'Substance (ici à la surface du <strong>globule rouge</strong>) reconnue par le système immunitaire. Exemples : antigènes A, B (système ABO) et D (Rhésus).',
+    related: ['anticorps', 'groupage-abo', 'phenotypage']
+  },
+  anticorps: {
+    title: 'Anticorps',
+    definition: 'Protéine du <strong>plasma</strong> produite par le système immunitaire, capable de se fixer sur un antigène. En transfusion : anti-A, anti-B, anti-D, ou anticorps irréguliers.',
+    related: ['agglutinine', 'igg', 'igm', 'rai']
+  },
+  igg: {
+    title: 'IgG (Immunoglobuline G)',
+    definition: 'Classe d\'<strong>anticorps</strong> capable de traverser la barrière placentaire et d\'<strong>activer le complément</strong>. Les IgG anti-A/anti-B hémolysantes du donneur O sont au cœur du risque transfusionnel étudié dans ce mémoire.',
+    related: ['igm', 'complement', 'hemolysine', 'hemolyse-intravasculaire']
+  },
+  igm: {
+    title: 'IgM (Immunoglobuline M)',
+    definition: 'Anticorps naturels anti-A et anti-B, souvent responsables d\'<strong>agglutination</strong> à température ambiante. Moins souvent impliqués dans l\'hémolyse intravasculaire sévère que les <strong>IgG</strong>.',
+    related: ['igg', 'agglutinine', 'groupage-abo']
+  },
+  complement: {
+    title: 'Complément',
+    definition: 'Système de protéines plasmatiques activé lorsque des anticorps (souvent <strong>IgG</strong>) se fixent sur les globules rouges, contribuant à la <strong>lyse cellulaire</strong>.',
+    related: ['igg', 'hemolyse-intravasculaire']
+  },
+  titre: {
+    title: 'Titre (immunologique)',
+    definition: 'Mesure de la <strong>concentration</strong> ou de l\'activité d\'un anticorps, exprimée en dilution (ex. 1:128 = encore positif après dilution 1/128e). Plus le titre est élevé, plus le risque hémolytique peut être important.',
+    related: ['hemolysine', 'coombs', 'igg']
+  },
+  coombs: {
+    title: 'Épreuve de Coombs',
+    definition: 'Test de recherche d\'<strong>anticorps fixés</strong> sur les globules rouges (direct) ou libres dans le plasma (indirect). Utilisé pour caractériser les hémolysines et les incompatibilités.',
+    related: ['hemolysine', 'titre', 'anticorps']
+  },
+  'cross-match': {
+    title: 'Compatibilité croisée (Cross-match)',
+    definition: 'Mélange <strong>in vitro</strong> du sérum du receveur avec les hématies du donneur choisi. Vérifie l\'absence de réaction avant la transfusion effective.',
+    related: ['rai', 'groupage-abo', 'accident-hemolytique']
+  },
+  cgr: {
+    title: 'Concentré de globules rouges (CGR)',
+    definition: 'Produit sanguin labile contenant principalement des <strong>hématies</strong>, obtenu par centrifugation du sang total. La compatibilité ABO des antigènes membranaires prime.',
+    related: ['hematie', 'groupage-abo', 'plasma']
+  },
+  plasma: {
+    title: 'Plasma',
+    definition: 'Partie liquide du sang contenant les <strong>anticorps</strong>. Un plasma O riche en anti-A/anti-B peut hémolyser un receveur A, B ou AB — d\'où la recherche des <strong>hémolysines</strong>.',
+    related: ['pfc', 'hemolysine', 'igg']
+  },
+  pfc: {
+    title: 'Plasma frais congelé (PFC)',
+    definition: 'Plasma congelé dans les heures suivant le prélèvement, source de <strong>facteurs de coagulation</strong>. Règles de compatibilité ABO strictes à l\'administration.',
+    related: ['plasma', 'cgr']
+  },
+  hematie: {
+    title: 'Hématie (globule rouge)',
+    definition: 'Cellule sanguine transportant l\'<strong>hémoglobine</strong>. Porte les antigènes ABO/Rh ciblés par les anticorps du donneur ou du receveur.',
+    related: ['cgr', 'antigene', 'hemolyse']
+  },
+  'allo-immunisation': {
+    title: 'Allo-immunisation',
+    definition: 'Production d\'<strong>anticorps</strong> contre des antigènes étrangers (ex. anti-D après transfusion Rh+ ou grossesse). Peut compliquer les transfusions ultérieures.',
+    related: ['rhesus', 'rai', 'phenotypage']
+  },
+  'accident-hemolytique': {
+    title: 'Accident hémolytique transfusionnel',
+    definition: 'Réaction immunologique grave liée à une <strong>incompatibilité</strong> entre le produit transfusé et le receveur : fièvre, douleurs, hémoglobinurie, insuffisance rénale, choc.',
+    related: ['hemolyse-intravasculaire', 'cross-match', 'rai']
+  },
+  'donneur-universel': {
+    title: 'Donneur universel',
+    definition: 'Terme souvent appliqué au groupe <strong>O</strong> pour les CGR, mais <strong>trompeur pour le plasma</strong> : un O hémolyseur n\'est pas universel si ses IgG détruisent les hématies non-O.',
+    related: ['hemolysine', 'cgr', 'plasma']
+  },
+  'weak-d': {
+    title: 'D faible (weak D)',
+    definition: 'Expression <strong>faible ou partielle</strong> de l\'antigène D, détectable par techniques sensibles. Généralement géré comme Rh positif en transfusion pour la sécurité du receveur.',
+    related: ['rhesus', 'antigene']
+  },
+  phenotypage: {
+    title: 'Phénotypage étendu',
+    definition: 'Identification détaillée d\'antigènes érythrocytaires (Kell, Duffy, Kidd, MNS…) au-delà de ABO/Rh, surtout chez les patients polytransfusés.',
+    related: ['antigene', 'rai', 'allo-immunisation']
+  },
+  'beth-vincent': {
+    title: 'Test de Beth-Vincent',
+    definition: 'Contrôle ABO de <strong>dernière minute</strong> réalisé au lit du patient juste avant la transfusion, en complément des vérifications documentaires.',
+    related: ['groupage-abo', 'cross-match']
+  },
+  hemoglobine: {
+    title: 'Hémoglobine',
+    definition: 'Protéine des globules rouges transportant l\'oxygène. Sa libération dans le plasma lors d\'une <strong>hémolyse intravasculaire</strong> est un signe biologique majeur.',
+    related: ['hemolyse-intravasculaire', 'hematie']
+  }
+};
+
+const GLOSSARY_PATTERNS = [
+  { id: 'hemolyse-intravasculaire', patterns: ['hémolyse intravasculaire', 'hémolyses intravasculaires'] },
+  { id: 'immuno-hematologie', patterns: ['immuno-hématologiques', 'immuno-hématologique', 'immuno-hématologie'] },
+  { id: 'allo-immunisation', patterns: ['allo-immunisation', 'allo immunisation'] },
+  { id: 'accident-hemolytique', patterns: ['accident hémolytique transfusionnel', 'accident hémolytique aigu', 'accident hémolytique', 'accidents hémolytiques'] },
+  { id: 'donneur-universel', patterns: ['donneur universel', 'donneurs universels'] },
+  { id: 'cross-match', patterns: ['compatibilité croisée', 'cross-match', 'Cross-match'] },
+  { id: 'groupage-abo', patterns: ['groupage ABO', 'Groupage ABO'] },
+  { id: 'beth-vincent', patterns: ['Beth-Vincent', 'beth-vincent'] },
+  { id: 'hemolysine', patterns: ['hémolysines', 'hémolysine', 'hémolyseur', 'hémolyseurs'] },
+  { id: 'agglutinine', patterns: ['agglutinines irrégulières', 'agglutinine irrégulière', 'Agglutinines Irrégulières', 'agglutinines', 'agglutinine'] },
+  { id: 'rai', patterns: ['RAI du receveur', 'RAI du donneur', 'RAI', 'Recherche d\'Agglutinines Irrégulières'] },
+  { id: 'hemolyse', patterns: ['hémolyse visible', 'hémolyse du', 'hémolyse à', 'hémolyse possible', 'hémolyse significative', 'hémolyse attendue', 'hémolyse'] },
+  { id: 'rhesus', patterns: ['Rhésus', 'Rhésus (D)', 'Rh positif', 'Rh négatif', 'Rh+', 'Rh−', 'Rh'] },
+  { id: 'weak-d', patterns: ['D faible', 'weak D'] },
+  { id: 'phenotypage', patterns: ['Phénotypage étendu', 'phénotypage'] },
+  { id: 'coombs', patterns: ['épreuve de Coombs', 'Coombs'] },
+  { id: 'cgr', patterns: ['Concentrés de Globules Rouges', 'Concentrés de globules rouges', 'globules rouges', 'CGR'] },
+  { id: 'pfc', patterns: ['Plasma Frais Congelé', 'Plasma frais congelé', 'PFC'] },
+  { id: 'plasma', patterns: ['plasmatique', 'plasmatiques', 'plasma'] },
+  { id: 'hematie', patterns: ['hématies', 'hématie', 'hématies-tests'] },
+  { id: 'antigene', patterns: ['antigènes', 'antigène'] },
+  { id: 'anticorps', patterns: ['anticorps'] },
+  { id: 'igg', patterns: ['IgG'] },
+  { id: 'igm', patterns: ['IgM'] },
+  { id: 'complement', patterns: ['complément'] },
+  { id: 'titre', patterns: ['titres', 'titrées', 'Titre', 'titre'] },
+  { id: 'hemoglobine', patterns: ['hémoglobine', 'hémoglobinurie'] }
+].sort((a, b) => {
+  const la = Math.max(...a.patterns.map(p => p.length));
+  const lb = Math.max(...b.patterns.map(p => p.length));
+  return lb - la;
+});
+
+function escapeRegex(s) {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function openGlossary(termId) {
+  const entry = GLOSSARY[termId];
+  if (!entry) return;
+  document.getElementById('glossary-term-title').textContent = entry.title;
+  document.getElementById('glossary-term-body').innerHTML = entry.definition;
+  const wrap = document.getElementById('glossary-related-wrap');
+  const list = document.getElementById('glossary-related-list');
+  if (entry.related && entry.related.length) {
+    wrap.style.display = 'block';
+    list.innerHTML = entry.related.map(id => {
+      const r = GLOSSARY[id];
+      if (!r) return '';
+      return `<button type="button" class="glossary-related-btn" data-term="${id}">${r.title}</button>`;
+    }).join('');
+    list.querySelectorAll('.glossary-related-btn').forEach(btn => {
+      btn.addEventListener('click', () => openGlossary(btn.dataset.term));
+    });
+  } else {
+    wrap.style.display = 'none';
+  }
+  document.getElementById('glossary-backdrop').classList.add('open');
+  document.getElementById('glossary-backdrop').setAttribute('aria-hidden', 'false');
+  document.getElementById('glossary-panel').classList.add('open');
+  document.getElementById('glossary-panel').setAttribute('aria-hidden', 'false');
+  document.body.classList.add('glossary-open');
+}
+
+function closeGlossary() {
+  document.getElementById('glossary-backdrop').classList.remove('open');
+  document.getElementById('glossary-backdrop').setAttribute('aria-hidden', 'true');
+  document.getElementById('glossary-panel').classList.remove('open');
+  document.getElementById('glossary-panel').setAttribute('aria-hidden', 'true');
+  document.body.classList.remove('glossary-open');
+}
+
+function wrapGlossaryInTextNode(textNode) {
+  const parent = textNode.parentNode;
+  if (!parent) return;
+  if (parent.closest('button, a, script, style, .glossary-term, .glossary-panel, .glossary-related-btn, .hemo-group-btn, .compat-cell, .compat-tab, .hemo-preset-btn, .footer-btn, .nav-back, .hero-cta, .glossary-panel-title')) return;
+
+  let text = textNode.textContent;
+  const fragments = [];
+  let safety = 0;
+
+  while (text.length && safety++ < 200) {
+    let best = null;
+    let bestIdx = Infinity;
+    let bestLen = 0;
+
+    for (const item of GLOSSARY_PATTERNS) {
+      for (const pattern of item.patterns) {
+        const re = new RegExp(escapeRegex(pattern), 'i');
+        const m = text.match(re);
+        if (m && m.index < bestIdx) {
+          bestIdx = m.index;
+          best = item;
+          bestLen = m[0].length;
+        }
+      }
+    }
+
+    if (!best) {
+      fragments.push(document.createTextNode(text));
+      break;
+    }
+
+    if (bestIdx > 0) fragments.push(document.createTextNode(text.slice(0, bestIdx)));
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'glossary-term';
+    btn.dataset.term = best.id;
+    btn.textContent = text.slice(bestIdx, bestIdx + bestLen);
+    btn.addEventListener('click', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      openGlossary(best.id);
+    });
+    fragments.push(btn);
+
+    text = text.slice(bestIdx + bestLen);
+  }
+
+  if (fragments.length === 1 && fragments[0].nodeType === Node.TEXT_NODE) return;
+
+  const frag = document.createDocumentFragment();
+  fragments.forEach(f => frag.appendChild(f));
+  parent.replaceChild(frag, textNode);
+}
+
+function applyGlossary(root) {
+  if (!root || root.dataset.glossaryApplied === 'true') return;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  let n;
+  while ((n = walker.nextNode())) nodes.push(n);
+  nodes.forEach(wrapGlossaryInTextNode);
+  root.dataset.glossaryApplied = 'true';
+}
+
+function refreshGlossaryIn(ids) {
+  ids.forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.removeAttribute('data-glossary-applied');
+    applyGlossary(el);
+  });
+}
+
+function initGlossary() {
+  document.getElementById('glossary-close').addEventListener('click', closeGlossary);
+  document.getElementById('glossary-backdrop').addEventListener('click', closeGlossary);
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeGlossary();
+  });
+}
+
+renderHome();
+applyGlossary(document.getElementById('home-screen'));
+initGlossary();
+initHemoChat();
+</script>
+</body>
+</html>

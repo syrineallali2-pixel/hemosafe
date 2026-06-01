@@ -1,0 +1,12 @@
+{
+  "name": "hemosafe",
+  "version": "1.0.0",
+  "private": true,
+  "description": "HémoSafe educational app with a secure Groq-backed Dr. HémoSafe chat proxy.",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
